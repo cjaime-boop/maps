@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Mobisond · Vigía de CTO (SGT)
 // @namespace    mobisond
-// @version      2.0
-// @description  Con SGT abierto y la sesión iniciada, revisa cada 1 minuto las CTO que se vigilan desde QGIS (plugin 📡 Vigía de CTO) y sube cómo están. Si alguien aprieta "Actualizar ahora" en el panel, revisa enseguida. El login lo hacés vos; la sesión de SGT no sale del navegador.
+// @version      2.1
+// @description  Con SGT abierto y la sesión iniciada, revisa cada 1 minuto las CTO que se vigilan desde QGIS (plugin 📡 Vigía de CTO) y sube cómo están. Si alguien aprieta "Actualizar ahora" en el panel, revisa enseguida (solo las elegidas, si eligió alguna). El login lo hacés vos; la sesión de SGT no sale del navegador.
 // @match        https://sgtmobile.claro.com.ar/*
 // @grant        GM_xmlhttpRequest
 // @grant        GM_getValue
@@ -161,8 +161,9 @@
   var inicio = 0;
   function proxima(ms) { clearTimeout(timer); timer = setTimeout(ciclo, ms); }
 
-  function ciclo(forzar) {
+  function ciclo(forzar, solo) {      // solo: nombres de CTO a revisar ("Actualizar ahora" con elegidas); sin eso, todas
     if (corriendo) return;
+    solo = Array.isArray(solo) && solo.length ? solo : null;
     if (!clave()) { mostrar('Vigía: falta la clave (clic)', 'aviso'); return; }
     if (!nombre() && !GM_getValue('pc_nombre_preguntado', false)) { GM_setValue('pc_nombre_preguntado', true); pedirNombre(); }
     var token = localStorage.getItem('token');
@@ -193,6 +194,10 @@
       otraPC = '';
       var ctos = r.ctos || [];
       if (!ctos.length) { mostrar('Vigía: no hay CTO vigiladas', 'gris'); return rpc('vigia_guardar', {p_pc: YO, p_res: []}); }
+      if (solo) {
+        var pocas = ctos.filter(function (c) { return solo.indexOf(c.cto) >= 0; });
+        if (pocas.length) ctos = pocas; else solo = null;      // si ya no está ninguna, revisa todas
+      }
       var res = new Array(ctos.length), caidas = 0, i = 0, hechas = 0, tanda = [];
       function guardarTanda() {
         if (!tanda.length) return Promise.resolve();
@@ -225,7 +230,7 @@
           return ({caida: '🔴', parcial: '🟡', ok: '🟢', sin: '⚪', error: '⚠️'}[e.estado] || '·') + ' ' + e.cto +
             (e.total ? '  ' + (e.total - e.caidos) + '/' + e.total + ' operativos' + (e.potencia ? ' · ' + e.potencia + ' dBm' : '') : e.estado === 'error' ? '  (no la encontré en SGT)' : '');
         }).join('\n');
-        mostrar('Vigía: ' + ctos.length + ' CTO · ' + caidas + ' caída' + (caidas === 1 ? '' : 's') + ' · ' + hhmm(), caidas ? 'mal' : 'ok', det);
+        mostrar('Vigía: ' + ctos.length + ' CTO' + (solo ? ' elegida' + (ctos.length === 1 ? '' : 's') : '') + ' · ' + caidas + ' caída' + (caidas === 1 ? '' : 's') + ' · ' + hhmm(), caidas ? 'mal' : 'ok', det);
       });
     }).catch(function (err) {
       if (err.message === 'sesion') {
@@ -246,7 +251,11 @@
   // "Actualizar ahora" desde QGIS: solo la pestaña que tiene el turno, y si no está en medio de una vuelta
   setInterval(function () {
     if (corriendo || !conTurno || !clave()) return;
-    rpc('vigia_hay_pedido', {}).then(function (hay) { if (hay === true && !corriendo) ciclo(true); }).catch(function () {});
+    rpc('vigia_pedido', {}).then(function (p) {
+      if (p && p.hay === true && !corriendo) ciclo(true, p.ctos);
+    }, function () {                    // Supabase todavía sin la función nueva: como antes (todas)
+      return rpc('vigia_hay_pedido', {}).then(function (hay) { if (hay === true && !corriendo) ciclo(true); });
+    }).catch(function () {});
   }, PEDIDO_MS);
 
   window.addEventListener('beforeunload', function () {
