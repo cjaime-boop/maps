@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Mobisond · Avisador
 // @namespace    mobisond
-// @version      3.79
+// @version      3.80
 // @description  Avisa los casos nuevos (celular, campana y grupo de Telegram), los Lineales sin notas hace 25 min, los SLA y los aceptados; comandos del bot (/status, /bandeja, /autoasignar…); dispenser de la semana, racha sin vencidos y mensajes en casos pausados.
 // @match        https://*.service-now.com/*
 // @grant        GM_xmlhttpRequest
@@ -1551,7 +1551,7 @@
     return id;
   }
   var tomando = false, ultTomar = 0;
-  var CADA_TOMAR_MS = 10000;          // cada cuánto se le pregunta a Supabase por pedidos del bot (y se avisa "estoy viva")
+  var CADA_TOMAR_MS = 20000;          // cada cuánto se le pregunta a Supabase por pedidos del bot (y se avisa "estoy viva"; /pcs la da por viva hasta 2 min)
   function tomarDeSupabase() {
     if (tomando || Date.now() - ultTomar < CADA_TOMAR_MS - 500) return;
     tomando = true; ultTomar = Date.now();
@@ -3234,14 +3234,14 @@
   function infoPC() {
     if (window.top !== window.self || !token() || sesionCaida() || !hayGrupo()) return;
     var u = GM_getValue('sn_usuario', null);
-    // Una sola vez por minuto por PC (antes lo mandaba cada pestaña: con varias abiertas se multiplicaban los registros
+    // Una sola vez cada 5 minutos por PC (/pcs la da por conectada hasta 6 min) (antes lo mandaba cada pestaña: con varias abiertas se multiplicaban los registros
     // de Supabase). Si cambia algo (versión, usuario, lista vigilada) sale enseguida.
     if (vigilada()) GM_setValue('pcinfo_lista_t', Date.now());
     var lista = Date.now() - GM_getValue('pcinfo_lista_t', 0) < 3 * 60000;     // alguna pestaña de esta PC vigila la lista
     var mandar = function (nombre) {
       var version = typeof GM_info !== 'undefined' ? GM_info.script.version : '';
       var firma = [version, nombre || '', lista].join('|'), ult = GM_getValue('pcinfo_ult', {t: 0, firma: ''});
-      if (ult.firma === firma && Date.now() - ult.t < 55000) return;           // otra pestaña de esta PC ya lo mandó
+      if (ult.firma === firma && Date.now() - ult.t < 295000) return;          // ya se mandó hace menos de 5 min (esta u otra pestaña)
       GM_setValue('pcinfo_ult', {t: Date.now(), firma: firma});
       sbRpc('bot_pc_info_guardar', {p_pc: pcId(), p_version: version, p_usuario: nombre || '', p_lista: lista}).catch(function () {});
     };
