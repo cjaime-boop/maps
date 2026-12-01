@@ -12,7 +12,7 @@
 select{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:13px inherit}select option{color:#0f172a}
 .tabs{display:flex;gap:4px;margin-top:14px}.tabs button{border:0;background:none;padding:10px 22px;border-radius:10px 10px 0 0;font:600 14px inherit;color:#cbd5e1;cursor:pointer}.tabs .on{background:var(--bg);color:var(--tx)}
 .wrap{padding:20px 28px;display:grid;grid-template-columns:repeat(12,1fr);gap:16px;max-width:1280px}
-.k2{grid-column:span 2;background:var(--card);border-radius:14px;padding:12px 14px;box-shadow:0 1px 3px rgba(15,23,42,.08)}.k2 small{color:var(--mu);font-size:12px}.k2 b{display:block;font-size:24px;margin-top:3px}.k2 i{font-style:normal;font-size:11.5px;color:var(--mu)}
+.krow{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:inherit}.krow .k2{grid-column:auto}.k2{grid-column:span 2;background:var(--card);border-radius:14px;padding:12px 14px;box-shadow:0 1px 3px rgba(15,23,42,.08)}.k2 small{color:var(--mu);font-size:12px}.k2 b{display:block;font-size:24px;margin-top:3px}.k2 i{font-style:normal;font-size:11.5px;color:var(--mu)}
 .mt td,.mt th{text-align:right;white-space:nowrap}.mt td:first-child,.mt th:first-child{text-align:left}.mt small{color:#94a3b8;font-size:11px;display:block}
 .trm{display:grid;grid-template-columns:110px 1fr 230px;gap:10px;align-items:center;font-size:13px;margin:8px 0}.trm i{display:block;height:16px;border-radius:4px;background:#fca5a5}
 .k{grid-column:span 4;background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 1px 3px rgba(15,23,42,.08)}
@@ -399,6 +399,13 @@ svg{display:block;width:100%;height:auto}
       else if (cur) { tramos.push(cur); cur = null; }
     });
     if (cur) tramos.push(cur);
+    // ¿entró con el tope ya alcanzado? (en ese momento ya había tantos casos en mano como cuadrillas trabajando, o más)
+    vivos.forEach(function (c) {
+      if (c.ab < t0) return;
+      var q = cuad(c.ab), n = 0;
+      for (var i = 0; i < vivos.length && vivos[i].ab <= c.ab; i++) if (vivos[i] !== c && necesita(vivos[i], c.ab)) n++;
+      c.tope = q > 0 && n >= q; c.enMano = n; c.cuadIng = q;
+    });
     return (st.simAn[proy] = {cs: cs, horas: horas, tramos: tramos, planilla: lunesT.length});
   }
   function tiempos(cs) {                  // promedio y "la mitad en menos de" (en minutos)
@@ -417,13 +424,16 @@ svg{display:block;width:100%;height:auto}
     var pico = hs.reduce(function (m, x) { return !m || x.n > m.n ? x : m; }, null), hex = hs.filter(function (x) { return x.cuad > 0 && x.n > x.cuad; }).length;
     var k = function (tt, v, s, c) { return '<div class="k2"><small>' + tt + '</small><b' + (c ? ' style="color:' + c + '"' : '') + '>' + v + '</b><i>' + s + '</i></div>'; };
     var mitad = function (x) { return x ? 'la mitad, en menos de ' + dur(x.med) : 'sin datos'; };
-    var h = '';
+    var h = '<div class="krow">';
     h += k('Ingresados', t.ing, 'en el período');
     h += k('Vencidos', t.ven, t.ing ? Math.round(100 * t.ven / t.ing) + '% de los ingresados' : '', '#dc2626');
     h += k('Simultaneidad máxima', pico ? pico.n + (pico.n === 1 ? ' caso' : ' casos') : '—', pico ? 'con ' + pico.cuad + (pico.cuad === 1 ? ' cuadrilla' : ' cuadrillas') + ' trabajando · ' + DSEM[new Date(pico.t).getDay()] + ' ' + ddmm(new Date(pico.t)) + ' ' + ('0' + pico.h).slice(-2) + ' h' : '');
     h += k('Horas con más casos que cuadrillas', hex + ' h', hs.length ? 'de ' + hs.length + ' horas del período' : '', hex ? '#dc2626' : null);
+    var nTope = cs.filter(function (c) { return c.tope; }).length;
+    h += k('Ingresados con el tope alcanzado', nTope, cs.length ? Math.round(100 * nTope / cs.length) + '% de ' + cs.length + ' · ya había tantos casos en mano como cuadrillas' : 'sin ingresos', nTope ? '#dc2626' : null);
     h += k('Tiempo medio de resolución', ti.res ? dur(ti.res.prom) : '—', mitad(ti.res));
     h += k('Llegada / traslado', (ti.lle ? dur(ti.lle.prom) : '—') + ' <span style="font-size:15px;color:#64748b">/ ' + (ti.tra ? dur(ti.tra.prom) : '—') + '</span>', 'ingreso → en sitio / patente → en sitio');
+    h += '</div>';
     // por hora del día, en el período elegido (en un solo día no se separa lunes a viernes / fin de semana)
     var unDia = b - a <= 864e5 + 36e5, fin = st.simDias === 'fin';
     var xs90 = hs.filter(function (x) { return unDia || (fin ? x.dow === 0 || x.dow === 6 : x.dow >= 1 && x.dow <= 5); });
@@ -439,13 +449,14 @@ svg{display:block;width:100%;height:auto}
     // mes a mes
     var meses = [], m0 = new Date(T_DESDE.getTime());
     for (var mm = new Date(hoy().getFullYear(), hoy().getMonth(), 1); mm >= m0; mm = new Date(mm.getFullYear(), mm.getMonth() - 1, 1)) meses.push(mm);
-    h += '<div class="c full"><h3>Mes a mes</h3><p>Resolución, llegada y traslado: promedio y, abajo, en cuánto tiempo se resuelve la mitad de los casos</p><div style="overflow-x:auto"><table class="mt"><tr><th>Mes</th><th>Ingresados</th><th>Vencidos</th><th>Simult. máxima</th><th>Horas con más casos que cuadrillas</th><th>Tramos de 3 h o más</th><th>Resolución</th><th>Llegada</th><th>Traslado</th></tr>' +
+    h += '<div class="c full"><h3>Mes a mes</h3><p>Resolución, llegada y traslado: promedio y, abajo, en cuánto tiempo se resuelve la mitad de los casos</p><div style="overflow-x:auto"><table class="mt"><tr><th>Mes</th><th>Ingresados</th><th>Vencidos</th><th>Simult. máxima</th><th>Horas con más casos que cuadrillas</th><th>Ingresados con el tope alcanzado</th><th>Tramos de 3 h o más</th><th>Resolución</th><th>Llegada</th><th>Traslado</th></tr>' +
       meses.map(function (m1) {
         var m2 = new Date(m1.getFullYear(), m1.getMonth() + 1, 1), x = sumar(porDia(proy), m1, mas(m2, -1));
-        var hm = an.horas.filter(function (z) { return z.t >= m1.getTime() && z.t < m2.getTime(); }), tm = tiempos(an.cs.filter(function (c) { return c.ab >= m1.getTime() && c.ab < m2.getTime(); }));
+        var hm = an.horas.filter(function (z) { return z.t >= m1.getTime() && z.t < m2.getTime(); }), cm = an.cs.filter(function (c) { return c.ab >= m1.getTime() && c.ab < m2.getTime(); }), tm = tiempos(cm);
+        var nt = cm.filter(function (c) { return c.tope; }).length;
         var cel = function (o) { return o ? dur(o.prom) + '<small>mitad: ' + dur(o.med) + '</small>' : '—'; };
         return '<tr><td>' + MES[m1.getMonth()].replace(/^./, function (c) { return c.toUpperCase(); }) + (m2 > hoy() ? ' <small style="display:inline">(en curso)</small>' : '') + '</td><td>' + x.ing + '</td><td>' + x.ven + '</td><td>' +
-          Math.max.apply(null, hm.map(function (z) { return z.n; }).concat([0])) + '</td><td><b>' + hm.filter(function (z) { return z.cuad > 0 && z.n > z.cuad; }).length + ' h</b></td><td>' +
+          Math.max.apply(null, hm.map(function (z) { return z.n; }).concat([0])) + '</td><td><b>' + hm.filter(function (z) { return z.cuad > 0 && z.n > z.cuad; }).length + ' h</b></td><td><b>' + nt + '</b>' + (cm.length ? '<small>' + Math.round(100 * nt / cm.length) + '% de ' + cm.length + '</small>' : '') + '</td><td>' +
           an.tramos.filter(function (z) { return z.ini >= m1.getTime() && z.ini < m2.getTime() && z.fin - z.ini >= 3 * 36e5; }).length + '</td><td>' + cel(tm.res) + '</td><td>' + cel(tm.lle) + '</td><td>' + cel(tm.tra) + '</td></tr>';
       }).join('') + '</table></div></div>';
     // tramos del período
