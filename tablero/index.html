@@ -12,7 +12,7 @@
 select{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:13px inherit}select option{color:#0f172a}
 .tabs{display:flex;gap:4px;margin-top:14px}.tabs button{border:0;background:none;padding:10px 22px;border-radius:10px 10px 0 0;font:600 14px inherit;color:#cbd5e1;cursor:pointer}.tabs .on{background:var(--bg);color:var(--tx)}
 .wrap{padding:20px 28px;display:grid;grid-template-columns:repeat(12,1fr);gap:16px;max-width:1280px}
-.krow{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:inherit}.krow .k2{grid-column:auto}.k2{grid-column:span 2;background:var(--card);border-radius:14px;padding:12px 14px;box-shadow:0 1px 3px rgba(15,23,42,.08)}.k2 small{color:var(--mu);font-size:12px}.k2 b{display:block;font-size:24px;margin-top:3px}.k2 i{font-style:normal;font-size:11.5px;color:var(--mu)}
+.gri{border-collapse:separate;border-spacing:2px;font-size:11.5px;width:100%}.gri th{font-weight:500;color:var(--mu);padding:2px 4px;text-align:center;white-space:nowrap}.gri tr>th:first-child{text-align:left;padding-right:8px}.gri td{min-width:22px;height:24px;text-align:center;border-radius:5px;background:#f8fafc;color:#1e3a8a}.gri td.gi{background:#dbeafe;cursor:default}.gri td.gt{background:#fecaca;color:#991b1b;font-weight:700;cursor:default}.gri td.gtot{background:none;text-align:left;font-weight:600;color:var(--tx);padding-left:8px;white-space:nowrap}.gri td.gtot span{color:#dc2626}.gri tr.gq td{background:#dcfce7;color:#166534}.krow{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:inherit}.krow .k2{grid-column:auto}.k2{grid-column:span 2;background:var(--card);border-radius:14px;padding:12px 14px;box-shadow:0 1px 3px rgba(15,23,42,.08)}.k2 small{color:var(--mu);font-size:12px}.k2 b{display:block;font-size:24px;margin-top:3px}.k2 i{font-style:normal;font-size:11.5px;color:var(--mu)}
 .mt td,.mt th{text-align:right;white-space:nowrap}.mt td:first-child,.mt th:first-child{text-align:left}.mt small{color:#94a3b8;font-size:11px;display:block}
 .trm{display:grid;grid-template-columns:110px 1fr 230px;gap:10px;align-items:center;font-size:13px;margin:8px 0}.trm i{display:block;height:16px;border-radius:4px;background:#fca5a5}
 .k{grid-column:span 4;background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 1px 3px rgba(15,23,42,.08)}
@@ -406,7 +406,7 @@ svg{display:block;width:100%;height:auto}
       for (var i = 0; i < vivos.length && vivos[i].ab <= c.ab; i++) if (vivos[i] !== c && necesita(vivos[i], c.ab)) n++;
       c.tope = q > 0 && n >= q; c.enMano = n; c.cuadIng = q;
     });
-    return (st.simAn[proy] = {cs: cs, horas: horas, tramos: tramos, planilla: lunesT.length});
+    return (st.simAn[proy] = {cs: cs, horas: horas, tramos: tramos, planilla: lunesT.length, cuad: cuad});
   }
   function tiempos(cs) {                  // promedio y "la mitad en menos de" (en minutos)
     var r = function (f) { var a = cs.map(f).filter(function (x) { return x !== null && x > 0; }).sort(function (x, y) { return x - y; });
@@ -414,6 +414,44 @@ svg{display:block;width:100%;height:auto}
     return {res: r(function (c) { return c.res ? (c.res - c.ab) / 60000 : null; }),
             lle: r(function (c) { return c.lle && c.lle > c.ab ? (c.lle - c.ab) / 60000 : null; }),
             tra: r(function (c) { return c.sal && c.lle && c.lle > c.sal && c.lle - c.sal < 6 * 36e5 ? (c.lle - c.sal) / 60000 : null; })};
+  }
+  // grilla día × hora: cuántos casos entraron en cada hora; en rojo si alguno entró con el tope alcanzado.
+  // En el año, una fila por mes. En un solo día, además, la lista de los casos con la hora en que entró cada uno.
+  function grillaIngresos(an, cs, a, b, unDia) {
+    var porMes = st.vista === 'anio', filas = [];
+    if (porMes) { for (var m = new Date(new Date(a).getFullYear(), new Date(a).getMonth(), 1); m.getTime() < b; m = new Date(m.getFullYear(), m.getMonth() + 1, 1))
+      filas.push({ini: Math.max(m.getTime(), a), fin: Math.min(new Date(m.getFullYear(), m.getMonth() + 1, 1).getTime(), b), nom: MES[m.getMonth()].slice(0, 3).replace(/^./, function (c) { return c.toUpperCase(); })}); }
+    else { for (var d = new Date(a); d.getTime() < b; d = mas(d, 1)) filas.push({ini: d.getTime(), fin: Math.min(mas(d, 1).getTime(), b), nom: DSEM[d.getDay()] + ' ' + ddmm(d)}); }
+    var hh2 = function (t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
+    var cab = '<tr><th></th>'; for (var hh = 0; hh < 24; hh++) cab += '<th>' + ('0' + hh).slice(-2) + '</th>'; cab += '<th>Total</th></tr>';
+    var cuerpo = filas.map(function (f) {
+      var tot = 0, tt = 0, tds = '';
+      for (var hh = 0; hh < 24; hh++) {
+        var xs = cs.filter(function (c) { return c.ab >= f.ini && c.ab < f.fin && new Date(c.ab).getHours() === hh; });
+        var nt = xs.filter(function (c) { return c.tope; }).length; tot += xs.length; tt += nt;
+        var tip = xs.map(function (c) { return (porMes ? ddmm(new Date(c.ab)) + ' ' : '') + hh2(c.ab) + (c.wo ? ' · ' + c.wo : '') + ' · ' + (c.enMano || 0) + ' en mano con ' + (c.cuadIng || 0) + (c.cuadIng === 1 ? ' cuadrilla' : ' cuadrillas') + (c.tope ? ' (tope alcanzado)' : ''); }).join('\n');
+        tds += '<td' + (xs.length ? ' class="' + (nt ? 'gt' : 'gi') + '" title="' + esc(tip) + '"' : '') + '>' + (xs.length || '') + '</td>';
+      }
+      return '<tr><th>' + f.nom + '</th>' + tds + '<td class="gtot">' + (tot ? tot + (tt ? ' <span>(' + tt + ')</span>' : '') : '') + '</td></tr>';
+    }).join('');
+    var fila0 = '';
+    if (unDia) {                          // las cuadrillas trabajando en cada hora del día
+      fila0 = '<tr class="gq"><th>Cuadrillas</th>';
+      for (var hq = 0; hq < 24; hq++) { var d0 = new Date(a); d0.setHours(hq, 0, 0, 0); fila0 += '<td>' + an.cuad(d0.getTime()) + '</td>'; }
+      fila0 += '<td></td></tr>';
+    }
+    var h = '<div class="c full"><h3>A qué hora entró cada caso</h3><p>Casos ingresados en cada hora' + (porMes ? ', por mes' : ', por día') +
+      '. En rojo, las horas en las que entró al menos un caso con el tope alcanzado (entre paréntesis, cuántos). Pasá el mouse por un casillero para ver los casos.</p>' +
+      '<div class="ley"><b style="background:#dbeafe"></b>entraron casos &nbsp; <b style="background:#fecaca"></b>alguno con el tope alcanzado</div>' +
+      '<div style="overflow-x:auto"><table class="gri">' + cab + fila0 + cuerpo + '</table></div>';
+    if (unDia) {
+      var lista = cs.slice().sort(function (x, y) { return x.ab - y.ab; });
+      h += lista.length ? '<div style="overflow-x:auto;margin-top:14px"><table class="mt"><tr><th>Hora</th><th>WO</th><th>Prioridad</th><th>En mano al entrar</th><th>Cuadrillas trabajando</th><th></th></tr>' +
+        lista.map(function (c) { return '<tr><td>' + hh2(c.ab) + '</td><td><b>' + esc(c.wo || '—') + '</b></td><td>' + prioNom(c.prio) + '</td><td>' + (c.enMano || 0) + '</td><td>' + (c.cuadIng || 0) + '</td><td>' +
+          (c.tope ? '<span class="chip" style="background:#fee2e2;color:#991b1b">Tope alcanzado</span>' : '') + '</td></tr>'; }).join('') + '</table></div>'
+        : '<div class="vacio">No entraron casos en el día.</div>';
+    }
+    return h + '</div>';
   }
   function bloqueTiempos(p) {
     var proy = st.simProy.toLowerCase(), an = analisis(proy);
@@ -446,6 +484,7 @@ svg{display:block;width:100%;height:auto}
              : 'Por hora, ' + nomPer + '. La barra es el promedio de casos y el punto, el máximo; la línea verde, las cuadrillas trabajando. Abajo, en qué % de esos días hubo más casos que cuadrillas a esa hora.') + '</p>' +
       (unDia ? '' : '<div class="mini"><button data-sd="lab"' + (fin ? '' : ' class="on"') + '>Lunes a viernes</button><button data-sd="fin"' + (fin ? ' class="on"' : '') + '>Sábado y domingo</button></div>') +
       '<div class="ley"><b style="background:#93c5fd"></b>casos' + (unDia ? '' : ' (promedio)') + ' &nbsp; <b style="background:#f87171"></b>más casos que cuadrillas &nbsp; ' + (unDia ? '' : '<b style="background:#475569;border-radius:50%"></b>máximo &nbsp; ') + '<b style="background:#16a34a"></b>cuadrillas</div>' + (xs90.length ? grafPerfil(perfil, unDia) : '<div class="vacio">No hay ' + (fin ? 'sábados ni domingos' : 'días de semana') + ' en este período.</div>') + '</div>';
+    h += grillaIngresos(an, cs, a, b, unDia);
     // mes a mes
     var meses = [], m0 = new Date(T_DESDE.getTime());
     for (var mm = new Date(hoy().getFullYear(), hoy().getMonth(), 1); mm >= m0; mm = new Date(mm.getFullYear(), mm.getMonth() - 1, 1)) meses.push(mm);
