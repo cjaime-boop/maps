@@ -1805,12 +1805,13 @@
     }).catch(function (e) { botLog('autoasignar: ' + e.message); avisoSin(''); });
   }
 
+  var AUTOASIG_MS = 3 * 60000;        // cada cuánto se vuelve a leer si la asignación automática está prendida (antes 1 min)
   function casosPorDetras() {
     if (!hayGrupo() || !soyLider()) return;
     var ahora = Date.now();
     if (ahora - GM_getValue('ult_nuevos', 0) < 25000) return;
     GM_setValue('ult_nuevos', ahora);
-    if (ahora - autoAsigT > 60000) {
+    if (ahora - autoAsigT > AUTOASIG_MS) {
       sbRpc('bot_autoasignar', {p_on: null, p_quien: null}).then(function (e) { autoAsig = e; autoAsigT = Date.now(); }, function () {});
     }
     var q = 'active=true^opened_at>javascript:gs.minutesAgoStart(15)^assignment_group.nameSTARTSWITH' + GRUPOS.lineales +
@@ -1828,7 +1829,7 @@
           };
           // prendida / apagada: manda lo que diga Supabase. Si el dato de esta pestaña tiene más de 1 min (o recién recargó), se lee antes de decidir.
           var decidir = function () { if (autoAsig && autoAsig.estado === 'on') autoAsignar(r, min, avisoSin); else avisoSin(''); };
-          if (autoAsig && Date.now() - autoAsigT < 60000) decidir();
+          if (autoAsig && Date.now() - autoAsigT < AUTOASIG_MS) decidir();
           else sbRpc('bot_autoasignar', {p_on: null, p_quien: null}).then(function (e) { autoAsig = e; autoAsigT = Date.now(); decidir(); },
                      function (e) { avisoSin('No pude leer de Supabase si la asignación automática está prendida (' + e.message + ')'); });
         }
