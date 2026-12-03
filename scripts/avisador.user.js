@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Mobisond · Avisador
 // @namespace    mobisond
-// @version      3.80
+// @version      3.81
 // @description  Avisa los casos nuevos (celular, campana y grupo de Telegram), los Lineales sin notas hace 25 min, los SLA y los aceptados; comandos del bot (/status, /bandeja, /autoasignar…); dispenser de la semana, racha sin vencidos y mensajes en casos pausados.
 // @match        https://*.service-now.com/*
 // @grant        GM_xmlhttpRequest
@@ -1858,9 +1858,12 @@
     var VERIFICACION = /verificaci[oó]n del cliente/i;
 
     // DÍA del resumen (medianoche local). Por defecto hoy; se cambia con armar(fecha).
-    var DIA = new Date(); DIA.setHours(0, 0, 0, 0);
+    // "hoy" siempre en hora de Buenos Aires, aunque la PC tenga otra zona horaria configurada
+    function hoyAR() { var p = new Date().toLocaleDateString('en-CA', {timeZone: 'America/Argentina/Buenos_Aires'}).split('-'); return new Date(+p[0], p[1] - 1, +p[2]); }
+    function isoAR(utcMs) { return new Date(utcMs).toLocaleDateString('en-CA', {timeZone: 'America/Argentina/Buenos_Aires'}); }
+    var DIA = hoyAR();
     function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-    function esDiaHoy() { var h = new Date(); h.setHours(0, 0, 0, 0); return DIA.getTime() === h.getTime(); }
+    function esDiaHoy() { return DIA.getTime() === hoyAR().getTime(); }
     function ini() { return "javascript:gs.dateGenerate('" + iso(DIA) + "','start')"; }
     function fin() { return "javascript:gs.dateGenerate('" + iso(DIA) + "','end')"; }
     function rangoDia() { return iso(DIA) + '@' + ini() + '@' + fin(); }      // para los "ON" de ServiceNow
@@ -1927,7 +1930,7 @@
     }
 
     function armar(fecha, solo) {          // solo: 'Lineales' o 'GPON' (/status gpon); sin nada, los dos
-      DIA = fecha ? new Date(fecha.getTime()) : new Date(); DIA.setHours(0, 0, 0, 0);
+      if (fecha) { DIA = new Date(fecha.getTime()); DIA.setHours(0, 0, 0, 0); } else DIA = hoyAR();
       var g = grupoQ();
       // casos "vivos" ese día: abiertos antes de que termine el día y (todavía abiertos o cerrados desde ese día)
       var q = g + '^opened_at<=' + fin() + '^active=true^ORclosed_at>=' + ini();
@@ -2089,10 +2092,8 @@
     }
 
     // opened_at / closed_at vienen en UTC ("2026-10-24 13:05:00"); se comparan con el día de hoy en la hora de la PC
-    function esHoy(utc) {
-      var d = new Date(utc.replace(' ', 'T') + 'Z');
-      var h = DIA;                                     // el día del resumen (hoy, o el elegido)
-      return d.getFullYear() === h.getFullYear() && d.getMonth() === h.getMonth() && d.getDate() === h.getDate();
+    function esHoy(utc) {                              // ¿cae en el día del resumen (hoy, o el elegido), en hora de Buenos Aires?
+      return isoAR(new Date(utc.replace(' ', 'T') + 'Z').getTime()) === iso(DIA);
     }
 
     function enManoTxt(lista, conCliente) {
@@ -3517,7 +3518,8 @@
   // SLA vencido HOY, igual que el /status: solo el SLA neto, sin los cancelados, con el momento original del vencimiento
   // (ya pasado). Devuelve {sys_id de la tarea: ms del vencimiento}.
   function vencidosHoySla(slas) {
-    var d = new Date(), hoy0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), out = {};
+    var hoyIso = new Date().toLocaleDateString('en-CA', {timeZone: 'America/Argentina/Buenos_Aires'}), out = {};
+    var hoy0 = new Date(hoyIso + 'T00:00:00-03:00').getTime();   // medianoche de Buenos Aires
     slas.forEach(function (s) {
       if (!/neto/i.test(dv(s, 'sla')) || vl(s, 'has_breached') !== 'true') return;
       if (/cancel/i.test(vl(s, 'stage') + ' ' + dv(s, 'stage'))) return;
