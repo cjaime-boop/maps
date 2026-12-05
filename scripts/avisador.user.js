@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Mobisond · Avisador
 // @namespace    mobisond
-// @version      3.81
+// @version      3.82
 // @description  Avisa los casos nuevos (celular, campana y grupo de Telegram), los Lineales sin notas hace 25 min, los SLA y los aceptados; comandos del bot (/status, /bandeja, /autoasignar…); dispenser de la semana, racha sin vencidos y mensajes en casos pausados.
 // @match        https://*.service-now.com/*
 // @grant        GM_xmlhttpRequest
@@ -3367,6 +3367,7 @@
   // (la misma tabla del reporte "Materiales Mobisond") y las sube a Supabase con la cuadrilla asignada a la WOT como sugerencia.
   // La primera vez carga desde el 1/9/2026; después, los últimos 10 días. La cuadrilla la confirman los dispatchers en la página.
   var MAT_Q = 'asset_service_order_task.dispatch_group=ab15665beb7822141c6ff905cad0cdd7^ORasset_service_order_task.dispatch_group=9884b4e59716c610ea7a70300153af98^asset_modelISNOTEMPTY';
+  var MAT_DESDE_WO = '2026-09-01 03:00:00';           // 1/9/2026 00:00 de Buenos Aires, en UTC (como lo guarda ServiceNow)
   function subirMateriales() {
     if (!hayGrupo() || !soyLider() || sesionCaida()) return;
     var t = new Date(), turno = t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate() + '-' + t.getHours() + '-' + (t.getMinutes() < 30 ? 0 : 1);
@@ -3396,6 +3397,12 @@
           return {id: vl(r, 'asset_sys_id'), wo: dv(r, 'wot_parent'), wot: dv(r, 'asset_service_order_task'), proyecto: pr,
                   item: dv(r, 'asset_model'), cant: vl(r, 'asset_quantity'), fecha: f.toISOString(), estado: dv(r, 'asset_status')};
         }).filter(Boolean);
+        // solo WO abiertas desde el 1/9/2026: si cargan material hoy en una WO vieja, no entra
+        var wos = filas.map(function (f) { return f.wo; }).filter(function (w, i, a) { return w && a.indexOf(w) === i; });
+        var lw = []; for (var j = 0; j < wos.length; j += 100) lw.push(wos.slice(j, j + 100));
+        return Promise.all(lw.map(function (l) { return api('wm_order', 'numberIN' + l.join(','), 'number,opened_at'); })).then(function (rw) {
+          var ok = {}; [].concat.apply([], rw).forEach(function (w) { if (vl(w, 'opened_at') >= MAT_DESDE_WO) ok[dv(w, 'number')] = 1; });
+          filas = filas.filter(function (f) { return ok[f.wo]; });
         var wots = filas.map(function (f) { return f.wot; }).filter(function (w, i, a) { return w && a.indexOf(w) === i; });
         var lotes = []; for (var i = 0; i < wots.length; i += 100) lotes.push(wots.slice(i, i + 100));
         return Promise.all(lotes.map(function (l) { return api('wm_task', 'numberIN' + l.join(','), 'number,assigned_to'); })).then(function (rr) {
@@ -3403,6 +3410,7 @@
           filas.forEach(function (f) { f.sugerida = asig[f.wot] || ''; });
           var envios = []; for (var k = 0; k < filas.length; k += 300) envios.push(filas.slice(k, k + 300));
           return envios.reduce(function (p, lote) { return p.then(function () { return sbRpc('mat_guardar', {p_filas: lote}); }); }, Promise.resolve());
+        });
         }).then(function () { if (inicial) GM_setValue('mat_inicial_ok', true); });
       });
     }).catch(function (e) { GM_setValue('mat_turno', ''); botLog('materiales: ' + e.message); });
