@@ -53,6 +53,10 @@ tfoot td{font-weight:700;background:var(--soft)}
 .chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 14px var(--f-body);cursor:pointer}
 .chip.si{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .nota{color:var(--muted);font-size:13px}
+.cop.nb{width:28px;height:26px;font-size:13px;margin-left:auto}
+.ned{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.ned textarea{font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical;width:100%;box-sizing:border-box}
+.nedb{display:flex;gap:6px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600}
 .aviso{margin-top:12px;background:var(--warn);color:var(--warn-ink);border-radius:10px;padding:10px 14px;font-weight:500}
 .seg{display:flex;gap:0}.seg .btn{border-radius:0}.seg .btn:first-child{border-radius:9px 0 0 9px}.seg .btn:last-child{border-radius:0 9px 9px 0;border-left:0}
@@ -154,7 +158,7 @@ var LISTA = {lineales: ["Diego D' Olivo","Cristian Penayo","Diego Penayo","Gusta
 // usuarios de ServiceNow que corresponden a otra cuadrilla de la lista
 var ALIAS = {"maximilianogonzalez": "Victor Alderete", "diegocabezas": "Sergio Godoy", "gonzalorolon": "Brian Soria"};
 var DEPOSITO = location.hash === "#deposito";
-var st = {pass: "", proy: "lineales", filas: [], pend: [], ult7: [], verTodas: false};
+var st = {pass: "", proy: "lineales", filas: [], pend: [], ult7: [], verTodas: false, notas: {}};
 function $(i){ return document.getElementById(i); }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
 function iso(d){ return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
@@ -198,8 +202,13 @@ function toast(t, deshacer){   // con "deshacer", el aviso queda 8 segundos con 
 
 // ---------- datos
 function cargarRango(){
-  return rpc("mat_leer", {p_desde:$("desde").value, p_hasta:$("hasta").value}).then(function(r){ st.filas = r||[]; });
+  return Promise.all([rpc("mat_leer", {p_desde:$("desde").value, p_hasta:$("hasta").value}), rpc("mat_notas_leer").catch(function(){ return null; })])
+    .then(function(r){ st.filas = r[0]||[]; if (r[1]) st.notas = r[1]; });
 }
+// la nota de una descarga: la que se escribió acá (aunque la hayan borrado) o la que vino al cargarla a mano
+function notaDe(x){ return Object.prototype.hasOwnProperty.call(st.notas, x.id) ? st.notas[x.id] : (x.nota || ""); }
+function notaHtml(x){ var n = notaDe(x); return '<div data-nbox="'+esc(x.id)+'">'+(n ? '<div class="nota">📝 '+esc(n)+'</div>' : '')+'</div>'; }
+function btnNota(x){ return '<button class="cop nb" type="button" data-nota="'+esc(x.id)+'" title="'+(notaDe(x)?'Editar la nota':'Agregar una nota')+'" aria-label="Nota">📝</button>'; }
 function cargarPend(){
   var h = new Date(), d = new Date(); d.setDate(d.getDate()-7);
   return Promise.all([rpc("mat_pendientes"), rpc("mat_leer", {p_desde:iso(d), p_hasta:iso(h)})]).then(function(r){ st.pend = r[0]||[]; st.ult7 = r[1]||[]; });
@@ -226,7 +235,7 @@ function pintarC(){
   var np = deProy(st.filas).filter(function(x){ return !x.reparto.length; }).length;
   $("avisoPend").hidden = !np; $("avisoPend").textContent = "⏳ Hay " + np + (np===1?" descarga":" descargas") + " de este período que todavía no tienen cuadrilla asignada: no entran en los totales por cuadrilla.";
   $("tDes").innerHTML = fs.length ? '<thead><tr><th>WO</th><th>Fecha</th><th>Material</th><th class="n">Cant.</th><th>Cuadrilla</th></tr></thead><tbody>' +
-    fs.map(function(l){ return '<tr><td class="wo">'+(l.x.wo?esc(l.x.wo):'<span class="nota">Sin WO</span>')+'</td><td>'+dmy(l.x.fecha)+'</td><td>'+esc(l.x.item)+(l.x.nota?'<div class="nota">📝 '+esc(l.x.nota)+'</div>':'')+'</td><td class="n">'+num(l.cant)+(l.cant!==+l.x.cant?' <span class="nota">de '+num(l.x.cant)+'</span>':'')+'</td><td>'+(l.cuadrilla?esc(l.cuadrilla):'<span class="pend">sin asignar</span>')+'</td></tr>'; }).join("") + '</tbody>' : '';
+    fs.map(function(l){ return '<tr><td class="wo">'+(l.x.wo?esc(l.x.wo):'<span class="nota">Sin WO</span>')+'</td><td>'+dmy(l.x.fecha)+'</td><td>'+esc(l.x.item)+notaHtml(l.x)+'</td><td class="n">'+num(l.cant)+(l.cant!==+l.x.cant?' <span class="nota">de '+num(l.x.cant)+'</span>':'')+'</td><td>'+(l.cuadrilla?esc(l.cuadrilla):'<span class="pend">sin asignar</span>')+'</td></tr>'; }).join("") + '</tbody>' : '';
   $("cMat").hidden = !!$("cua").value;
   if (!$("cua").value){
     var con = cs.filter(function(c){ return fs.some(function(l){ return l.cuadrilla===c; }); }), m = {};
@@ -255,8 +264,8 @@ function pintarA(){
   $("notaA").textContent = st.verTodas ? "Las ya asignadas de la última semana (para ver más viejas, buscá la WO o tocá Mostrar más al final). Si alguna quedó mal, tocá Cambiar." + (st.proy==="gpon" ? " En GPON se asignan solas a la cuadrilla de la WOT (dicen \"automática\")." : "")
     : "Descargas que todavía no tienen cuadrilla. Viene sugerida la asignada a la WOT: tocá ✓ para confirmarla, o elegí otra." + (st.proy==="gpon" ? " En GPON solo quedan acá las que no tenían a nadie asignado o que alguien cambió." : "");
   var linea = function(x){ return '<div class="top">'+(x.wo ? '<span class="wob"><button class="cop" type="button" data-copiar="'+esc(x.wo)+'" title="Copiar '+esc(x.wo)+'" aria-label="Copiar '+esc(x.wo)+'">⧉</button><b>'+esc(x.wo)+'</b></span>' : '<b class="sinwo">Sin WO</b>')+
-    '<span>'+dmy(x.fecha)+'</span><span>'+esc(x.item)+' · <b style="font-size:15px;color:var(--ink)">'+num(x.cant)+' '+unidad(x.item)+'</b></span>'+'</div>'+
-    (x.nota ? '<div class="nota">📝 '+esc(x.nota)+'</div>' : ''); };
+    '<span>'+dmy(x.fecha)+'</span><span>'+esc(x.item)+' · <b style="font-size:15px;color:var(--ink)">'+num(x.cant)+' '+unidad(x.item)+'</b></span>'+btnNota(x)+'</div>'+
+    notaHtml(x); };
   if (st.verTodas){
     if (b){
       $("notaA").textContent = "Buscando \u201c"+b+"\u201d en todas las fechas (desde el 1/9/2026). Si alguna quedó mal, tocá Cambiar.";
@@ -312,6 +321,12 @@ $("bus2").addEventListener("input", pintarA);
 document.addEventListener("click",function(e){
   var cp=e.target.closest("[data-copiar]");
   if (cp){ var w=cp.dataset.copiar; try { navigator.clipboard.writeText(w).then(function(){ toast(w+" copiada"); }, function(){ toast("No se pudo copiar"); }); } catch(_){ toast("No se pudo copiar"); } return; }
+  var nb=e.target.closest("[data-nota]");
+  if (nb){ abrirNota(nb); return; }
+  var ng=e.target.closest("[data-nguardar]");
+  if (ng){ guardarNota(ng); return; }
+  var nc=e.target.closest("[data-ncancelar]");
+  if (nc){ var bx=nc.closest("[data-nbox]"), z=buscarDesc(bx.dataset.nbox); bx.outerHTML = notaHtml(z); return; }
   var ag2=e.target.closest("[data-agregar]");
   if (ag2){ abrirAg(ag2.dataset.agregar, ag2.dataset.cua); return; }
   var bo=e.target.closest("[data-borrar]");
@@ -330,6 +345,26 @@ document.addEventListener("click",function(e){
   var x=pendPor(b.dataset.id); if(!x) return;
   asignar(x, [{cuadrilla:b.dataset.c, cant:+x.cant}], b);
 });
+// ---------- notas
+function buscarDesc(id){ return st.filas.concat(st.pend, st.ult7, st.todas||[]).filter(function(z){ return z.id===id; })[0]; }
+function abrirNota(btn){
+  var cont = btn.closest(".decl, tr"), bx = cont && cont.querySelector('[data-nbox="'+btn.dataset.nota+'"]'), x = buscarDesc(btn.dataset.nota);
+  if (!bx || !x || bx.querySelector("textarea")) return;
+  bx.innerHTML = '<div class="ned"><textarea maxlength="500" rows="2" placeholder="Escribí la nota…">'+esc(notaDe(x))+'</textarea>'+
+    '<div class="nedb"><button class="btn pri" type="button" data-nguardar="'+esc(x.id)+'">Guardar</button><button class="btn" type="button" data-ncancelar>Cancelar</button></div></div>';
+  var t = bx.querySelector("textarea"); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
+  t.addEventListener("keydown", function(ev){ if (ev.key==="Escape") bx.querySelector("[data-ncancelar]").click(); if (ev.key==="Enter" && !ev.shiftKey){ ev.preventDefault(); bx.querySelector("[data-nguardar]").click(); } });
+}
+function guardarNota(btn){
+  var bx = btn.closest("[data-nbox]"), x = buscarDesc(btn.dataset.nguardar), txt = bx.querySelector("textarea").value.trim();
+  btn.disabled = true;
+  rpc("mat_nota_guardar", {p_id:x.id, p_nota:txt}).then(function(){
+    st.notas[x.id] = txt;
+    document.querySelectorAll('[data-nbox="'+x.id+'"]').forEach(function(e){ e.outerHTML = notaHtml(x); });
+    document.querySelectorAll('[data-nota="'+x.id+'"]').forEach(function(e){ e.title = txt ? "Editar la nota" : "Agregar una nota"; });
+    toast(txt ? "Nota guardada" : "Nota borrada");
+  }, function(e){ btn.disabled = false; toast("No se pudo guardar la nota ("+e.message+")"); });
+}
 function pendPor(id){ return st.pend.filter(function(z){return z.id===id;})[0]; }
 function actualizar(x){ st.filas.forEach(function(z){ if(z.id===x.id) z.reparto=x.reparto; }); }
 function asignar(x, rep, boton){
