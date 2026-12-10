@@ -90,12 +90,46 @@ input::placeholder{color:#9aa8b8;font-style:italic;font-weight:400}
 .login input{font:500 16px var(--f-body);padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink)}
 .err{color:#c0392b;font-size:14px;min-height:18px}
 .proy{display:flex;gap:0;margin-left:auto}
+/* --- diseño 2 --- */
+header{background:linear-gradient(135deg,#0d3150 0%,#1a5b8d 62%,#1f74b0 100%);position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--cyan),transparent 70%);opacity:.8}
+h1{display:flex;align-items:center;gap:10px}
+h1 .logo{width:30px;height:30px;border-radius:8px;background:var(--cyan);color:#06202c;display:grid;place-items:center;font:700 19px var(--f-disp)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+@media (max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;border-top:3px solid var(--accent)}
+.kpi b{font:700 32px/1 var(--f-disp);color:var(--ink);font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.kpi.w{border-top-color:#e0a100}.kpi.w b{color:var(--warn-ink)}
+.bar{height:6px;border-radius:99px;background:var(--soft);min-width:60px;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--cyan))}
+#tTot td{border-bottom:0;padding-block:7px}#tTot td.bc{width:40%;padding-left:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--soft) 45%,transparent)}
+tr.gh td{background:var(--bg);padding-block:7px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line)}
+tr.gh td .wo{color:var(--ink);font-size:14.5px;margin-right:6px}
+tr.gh:hover td{background:var(--bg)}
+#tDes td:first-child{white-space:normal;padding-left:22px}
+.cpill{display:inline-block;background:var(--soft);color:var(--accent);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}
+td.hm{font-weight:600}
+.lista{gap:14px}
+.wog{background:var(--panel);border:1px solid var(--line);border-left:4px solid #e0a100;border-radius:12px;overflow:hidden}
+.wog.ok{border-left-color:var(--ok)}
+.wog .gh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 14px;background:color-mix(in srgb,var(--soft) 55%,var(--panel));border-bottom:1px solid var(--line)}
+.wog .gh b{font:700 19px var(--f-disp);letter-spacing:.3px}
+.wog .gh .f{color:var(--muted);font-size:13.5px}
+.wog .gh .todo{margin-left:auto}
+.wog .decl{border:0;border-radius:0;border-bottom:1px dashed var(--line)}
+.wog .decl:last-child{border-bottom:0}
+.mt{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mt .mat{font-weight:600;font-size:15.5px}
+.mt .q{background:var(--ink);color:var(--panel);border-radius:7px;padding:1px 8px;font:700 14px var(--f-body);font-variant-numeric:tabular-nums}
+.dia{margin:8px 2px -4px;font:700 13px var(--f-disp);letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:10px}
+.dia::after{content:"";flex:1;height:1px;background:var(--line)}
 .maq{background:var(--cyan);color:#06202c;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:8px;vertical-align:middle}
 </style>
 
 </head><body>
 <header><div class="in">
-  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1>Materiales por WO</h1>
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1><span class="logo" aria-hidden="true">M</span>Materiales por WO</h1>
     <div class="seg proy" role="group"><button class="btn sel" id="pL" type="button">Lineales</button><button class="btn" id="pG" type="button">GPON</button></div></div>
   <div class="sub" id="sub">Descargas de materiales en las WOT</div>
   <nav class="tabs" role="tablist" id="tabs" hidden>
@@ -118,6 +152,7 @@ input::placeholder{color:#9aa8b8;font-style:italic;font-weight:400}
       <label for="bus" class="grow">Buscar WO<input id="bus" placeholder="ej: WO0000000"></label>
       <button class="btn pri" id="copiar" type="button">Copiar resumen</button>
     </div>
+    <div class="kpis" id="kpis"></div>
     <div class="aviso" id="avisoPend" hidden></div>
     <div class="grid">
       <div class="card"><h2>Total <span id="totN" style="font-size:13px;letter-spacing:0;text-transform:none"></span></h2><div class="tw"><table id="tTot"></table></div></div>
@@ -228,20 +263,28 @@ function pintarC(){
   var fs = filtradas(), tot = {};
   fs.forEach(function(l){ tot[l.x.item]=(tot[l.x.item]||0)+l.cant; });
   var mats = Object.keys(tot).sort();
-  $("tTot").innerHTML = mats.length ? '<thead><tr><th>Material</th><th class="n">Cantidad</th></tr></thead><tbody>' +
-    mats.map(function(m){ return '<tr><td>'+esc(m)+'</td><td class="n">'+num(tot[m])+' '+unidad(m)+'</td></tr>'; }).join("") + '</tbody>'
+  var tope = {}; mats.forEach(function(m){ var u=unidad(m); tope[u]=Math.max(tope[u]||0, tot[m]); });
+  mats.sort(function(a,b){ return unidad(a)===unidad(b) ? tot[b]-tot[a] : unidad(a)==="m" ? -1 : 1; });
+  $("tTot").innerHTML = mats.length ? '<thead><tr><th>Material</th><th></th><th class="n">Cantidad</th></tr></thead><tbody>' +
+    mats.map(function(m){ return '<tr><td>'+esc(m)+'</td><td class="bc"><div class="bar"><i style="width:'+Math.max(4,Math.round(100*tot[m]/tope[unidad(m)]))+'%"></i></div></td><td class="n"><b>'+num(tot[m])+'</b> '+unidad(m)+'</td></tr>'; }).join("") + '</tbody>'
     : '<tbody><tr><td class="vacio">No hay descargas con esos filtros.</td></tr></tbody>';
   $("totN").textContent = new Set(fs.map(function(l){return l.x.id;})).size + " descargas · " + new Set(fs.map(function(l){return l.x.wo;})).size + " WO";
   var np = deProy(st.filas).filter(function(x){ return !x.reparto.length; }).length;
+  var kp = [[new Set(fs.map(function(l){return l.x.wo;})).size, "WO"], [new Set(fs.map(function(l){return l.x.id;})).size, "Descargas"],
+            [new Set(fs.filter(function(l){return l.cuadrilla;}).map(function(l){return l.cuadrilla;})).size, "Cuadrillas"], [np, "Sin asignar", np ? "w" : ""]];
+  $("kpis").innerHTML = kp.map(function(k){ return '<div class="kpi '+(k[2]||"")+'"><b>'+k[0]+'</b><span>'+k[1]+'</span></div>'; }).join("");
   $("avisoPend").hidden = !np; $("avisoPend").textContent = "⏳ Hay " + np + (np===1?" descarga":" descargas") + " de este período que todavía no tienen cuadrilla asignada: no entran en los totales por cuadrilla.";
-  $("tDes").innerHTML = fs.length ? '<thead><tr><th>WO</th><th>Fecha</th><th>Material</th><th class="n">Cant.</th><th>Cuadrilla</th></tr></thead><tbody>' +
-    fs.map(function(l){ return '<tr><td class="wo">'+(l.x.wo?esc(l.x.wo):'<span class="nota">Sin WO</span>')+'</td><td>'+dmy(l.x.fecha)+'</td><td>'+esc(l.x.item)+notaHtml(l.x)+'</td><td class="n">'+num(l.cant)+(l.cant!==+l.x.cant?' <span class="nota">de '+num(l.x.cant)+'</span>':'')+'</td><td>'+(l.cuadrilla?esc(l.cuadrilla):'<span class="pend">sin asignar</span>')+'</td></tr>'; }).join("") + '</tbody>' : '';
+  var gk = function(l){ return (l.x.wo||"Sin WO")+"|"+dmy(l.x.fecha); }, ant = null;
+  $("tDes").innerHTML = fs.length ? '<thead><tr><th>Material</th><th class="n">Cant.</th><th>Cuadrilla</th></tr></thead><tbody>' +
+    fs.map(function(l){ var h = gk(l)!==ant ? '<tr class="gh"><td colspan="3">'+(l.x.wo?'<span class="wo">'+esc(l.x.wo)+'</span>':'<span class="wo">Sin WO</span>')+dmy(l.x.fecha)+'</td></tr>' : ''; ant = gk(l);
+      return h+'<tr><td>'+esc(l.x.item)+notaHtml(l.x)+'</td><td class="n"><b>'+num(l.cant)+'</b> '+unidad(l.x.item)+(l.cant!==+l.x.cant?' <span class="nota">de '+num(l.x.cant)+'</span>':'')+'</td><td>'+(l.cuadrilla?'<span class="cpill">'+esc(l.cuadrilla)+'</span>':'<span class="pend">sin asignar</span>')+'</td></tr>'; }).join("") + '</tbody>' : '';
   $("cMat").hidden = !!$("cua").value;
   if (!$("cua").value){
     var con = cs.filter(function(c){ return fs.some(function(l){ return l.cuadrilla===c; }); }), m = {};
     fs.forEach(function(l){ if(!l.cuadrilla) return; m[l.cuadrilla]=m[l.cuadrilla]||{}; m[l.cuadrilla][l.x.item]=(m[l.cuadrilla][l.x.item]||0)+l.cant; });
     $("tMat").innerHTML = con.length ? '<thead><tr><th>Cuadrilla</th>'+mats.map(function(x){return '<th class="n">'+esc(x.replace(/ \(.*\)/,""))+'</th>';}).join("")+'</tr></thead><tbody>'+
-      con.map(function(c){ return '<tr><td>'+esc(c)+'</td>'+mats.map(function(x){ var v=(m[c]||{})[x]; return '<td class="n">'+(v?num(v):'·')+'</td>'; }).join("")+'</tr>'; }).join("")+'</tbody>'
+      con.map(function(c){ return '<tr><td>'+esc(c)+'</td>'+mats.map(function(x){ var v=(m[c]||{})[x], mx=Math.max.apply(null, con.map(function(z){ return (m[z]||{})[x]||0; }));
+        return '<td class="n'+(v?' hm':'')+'"'+(v?' style="background:color-mix(in srgb,var(--cyan) '+Math.round(8+30*v/mx)+'%,transparent)"':'')+'>'+(v?num(v):'·')+'</td>'; }).join("")+'</tr>'; }).join("")+'</tbody>'
       : '<tbody><tr><td class="vacio">Todavía no hay descargas con cuadrilla asignada en este período.</td></tr></tbody>';
   }
 }
@@ -263,9 +306,19 @@ function pintarA(){
   $("fP").classList.toggle("sel", !st.verTodas); $("fT").classList.toggle("sel", st.verTodas);
   $("notaA").textContent = st.verTodas ? "Las ya asignadas de la última semana (para ver más viejas, buscá la WO o tocá Mostrar más al final). Si alguna quedó mal, tocá Cambiar." + (st.proy==="gpon" ? " En GPON se asignan solas a la cuadrilla de la WOT (dicen \"automática\")." : "")
     : "Descargas que todavía no tienen cuadrilla. Viene sugerida la asignada a la WOT: tocá ✓ para confirmarla, o elegí otra." + (st.proy==="gpon" ? " En GPON solo quedan acá las que no tenían a nadie asignado o que alguien cambió." : "");
-  var linea = function(x){ return '<div class="top">'+(x.wo ? '<span class="wob"><button class="cop" type="button" data-copiar="'+esc(x.wo)+'" title="Copiar '+esc(x.wo)+'" aria-label="Copiar '+esc(x.wo)+'">⧉</button><b>'+esc(x.wo)+'</b></span>' : '<b class="sinwo">Sin WO</b>')+
-    '<span>'+dmy(x.fecha)+'</span><span>'+esc(x.item)+' · <b style="font-size:15px;color:var(--ink)">'+num(x.cant)+' '+unidad(x.item)+'</b></span>'+btnNota(x)+'</div>'+
-    notaHtml(x); };
+  var linea = function(x){ return '<div class="mt"><span class="mat">'+esc(x.item)+'</span><span class="q">'+num(x.cant)+' '+unidad(x.item)+'</span>'+btnNota(x)+'</div>'+notaHtml(x); };
+  // las descargas seguidas de la misma WO van juntas, con la WO una sola vez arriba
+  var agrupar = function(xs, ok, cuerpo, extra){
+    var gs = [], dia = null, hoy = iso(new Date()), ay = new Date(); ay.setDate(ay.getDate()-1); ay = iso(ay);
+    xs.forEach(function(x){ var k=(x.wo||"#"+x.id)+"|"+toLocal(x.fecha), g=gs[gs.length-1]; if (g && g.k===k) g.xs.push(x); else gs.push({k:k, xs:[x]}); });
+    return gs.map(function(g){
+      var x = g.xs[0], d = toLocal(x.fecha), sep = "";
+      if (ok && d !== dia){ dia = d; sep = '<div class="dia">'+(d===hoy ? "Hoy" : d===ay ? "Ayer" : ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"][new Date(d+"T12:00").getDay()]+" "+dmyIso(d))+'</div>'; }
+      return sep+'<div class="wog'+(ok?' ok':'')+'"><div class="gh">'+(x.wo ? '<span class="wob"><button class="cop" type="button" data-copiar="'+esc(x.wo)+'" title="Copiar '+esc(x.wo)+'" aria-label="Copiar '+esc(x.wo)+'">⧉</button><b>'+esc(x.wo)+'</b></span>' : '<b class="sinwo">Sin WO</b>')+
+        '<span class="f">'+dmy(x.fecha)+(g.xs.length>1 ? ' · '+g.xs.length+' materiales' : '')+'</span>'+(extra ? extra(g.xs) : '')+'</div>'+
+        g.xs.map(function(y){ return '<div class="decl">'+cuerpo(y)+'</div>'; }).join("")+'</div>';
+    }).join("");
+  };
   if (st.verTodas){
     if (b){
       $("notaA").textContent = "Buscando \u201c"+b+"\u201d en todas las fechas (desde el 1/9/2026). Si alguna quedó mal, tocá Cambiar.";
@@ -280,9 +333,9 @@ function pintarA(){
       .sort(function(p,q){ return String(q.fecha).localeCompare(String(p.fecha)); });
     var mas = b && ys.length > 150 ? ys.length - 150 : 0; if (mas) ys = ys.slice(0, 150);
     var masBtn = !b && c7 > "2026-09-01" ? '<div class="vacio" style="text-align:center"><button class="btn" type="button" id="masA">Mostrar más</button></div>' : '';
-    $("lista").innerHTML = ys.map(function(x){ return '<div class="decl">'+linea(x)+'<div class="ya"><b>✓ '+repTxt(x)+'</b><button class="btn" data-cambiar="'+esc(x.id)+'" type="button">Cambiar</button>'+
+    $("lista").innerHTML = agrupar(ys, true, function(x){ return linea(x)+'<div class="ya"><b>✓ '+repTxt(x)+'</b><button class="btn" data-cambiar="'+esc(x.id)+'" type="button">Cambiar</button>'+
       (x.wo ? '<button class="btn" data-agregar="'+esc(x.wo)+'" data-cua="'+esc(x.reparto[0].cuadrilla)+'" type="button">＋ Material</button>' : '')+
-      (x.manual ? '<button class="btn" data-borrar="'+esc(x.id)+'" type="button">🗑 Borrar</button>' : '')+'</div></div>'; }).join("")
+      (x.manual ? '<button class="btn" data-borrar="'+esc(x.id)+'" type="button">🗑 Borrar</button>' : '')+'</div>'; })
       + (mas ? '<div class="vacio">… y '+mas+' más: escribí la WO completa.</div>' : '')
       || '<div class="vacio">'+(b ? 'No encontré esa WO asignada.' : 'No hay descargas asignadas en la última semana.')+'</div>';
     $("lista").insertAdjacentHTML("beforeend", masBtn);
@@ -292,14 +345,17 @@ function pintarA(){
   ps = ps.filter(function(x){ return !b || String(x.wo||"").indexOf(b)>=0; });
   var ir = b ? '<div class="vacio">'+(ps.length ? '' : 'No hay nada por asignar con esa WO. ')+'<button class="btn" type="button" id="irAsig">Ver las ya asignadas</button></div>' : '';
   if (!ps.length){ $("lista").innerHTML = ir || '<div class="vacio">No hay descargas sin cuadrilla. 👌</div>'; if (b) $("irAsig").onclick = function(){ st.verTodas=true; pintarA(); }; return; }
-  $("lista").innerHTML = ps.map(function(x){
+  $("lista").innerHTML = agrupar(ps, false, function(x){
     var s = sugerida(x);
-    return '<div class="decl">'+linea(x)+
+    return linea(x)+
       (s ? '<div class="sug"><span class="nota">Asignada a la WOT:</span><button class="chip si" data-id="'+esc(x.id)+'" data-c="'+esc(s)+'">✓ '+esc(s)+'</button></div>' : '<div class="nota">La WOT no tiene a nadie asignado: elegí la cuadrilla.</div>')+
       '<div class="chips">'+cs.filter(function(c){return c!==s;}).map(function(c){ return '<button class="chip" data-id="'+esc(x.id)+'" data-c="'+esc(c)+'">'+esc(c)+'</button>'; }).join("")+
       (+x.cant > 1 ? '<button class="chip div" data-dividir="'+esc(x.id)+'">✂️ Dividir entre cuadrillas</button>' : '')+'</div>'+
-      '<div class="split" id="sp-'+esc(x.id)+'" hidden></div></div>';
-  }).join("") + ir;
+      '<div class="split" id="sp-'+esc(x.id)+'" hidden></div>';
+  }, function(xs){   // varias descargas de la misma WO con la misma cuadrilla sugerida: un botón para asignarlas todas
+    var s = sugerida(xs[0]);
+    return xs.length > 1 && s && xs.every(function(y){ return sugerida(y)===s; }) ? '<button class="chip si todo" type="button" data-todo="'+esc(xs.map(function(y){return y.id;}).join(","))+'" data-c="'+esc(s)+'">✓ Todo a '+esc(s)+'</button>' : '';
+  }) + ir;
   if (b) $("irAsig").onclick = function(){ st.verTodas=true; pintarA(); };
 }
 
@@ -341,6 +397,8 @@ document.addEventListener("click",function(e){
   if (ag){ var box=$("sp-"+ag.dataset.mas); box.querySelector(".filas").insertAdjacentHTML("beforeend", filaSplit(pendPor(ag.dataset.mas), "", "")); return; }
   var gs=e.target.closest("[data-guardar]");
   if (gs){ guardarDivision(gs.dataset.guardar, gs); return; }
+  var td=e.target.closest("[data-todo]");
+  if (td){ asignarTodo(td.dataset.todo.split(",").map(pendPor).filter(Boolean), td.dataset.c, td); return; }
   var b=e.target.closest("[data-id]"); if(!b) return;
   var x=pendPor(b.dataset.id); if(!x) return;
   asignar(x, [{cuadrilla:b.dataset.c, cant:+x.cant}], b);
@@ -373,6 +431,13 @@ function asignar(x, rep, boton){
     x.reparto=rep; st.pend=st.pend.filter(function(z){return z!==x;}); st.ult7=st.ult7.filter(function(z){return z.id!==x.id;}); st.ult7.unshift(x); actualizar(x);
     pintarA(); toast(x.wo+" → "+rep.map(function(r){ return r.cuadrilla+(rep.length>1?" ("+num(r.cant)+")":""); }).join(" · "), function(){ volverAPendiente(x, []); });
   }, function(e){ if (boton) boton.disabled=false; toast(e.message); });
+}
+function asignarTodo(xs, c, boton){
+  if (!xs.length) return; boton.disabled = true;
+  Promise.all(xs.map(function(x){ return rpc("mat_asignar",{p_id:x.id,p_reparto:[{cuadrilla:c, cant:+x.cant}]}); })).then(function(){
+    xs.forEach(function(x){ x.reparto=[{cuadrilla:c, cant:+x.cant}]; st.pend=st.pend.filter(function(z){return z!==x;}); st.ult7=st.ult7.filter(function(z){return z.id!==x.id;}); st.ult7.unshift(x); actualizar(x); });
+    pintarA(); toast(xs[0].wo+" → "+c+" ("+xs.length+" materiales)", function(){ xs.forEach(function(x){ volverAPendiente(x, []); }); });
+  }, function(e){ boton.disabled=false; toast(e.message); cargarPend().then(pintarA); });
 }
 // deshacer: la descarga vuelve como estaba (por asignar, o con el reparto que tenía)
 function volverAPendiente(x, antes){
