@@ -94,7 +94,7 @@ input::placeholder{color:#9aa8b8;font-style:italic;font-weight:400}
 header{background:linear-gradient(135deg,#0d3150 0%,#1a5b8d 62%,#1f74b0 100%);position:relative}
 header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--cyan),transparent 70%);opacity:.8}
 h1{display:flex;align-items:center;gap:10px}
-h1 .logo{width:30px;height:30px;border-radius:8px;background:var(--cyan);color:#06202c;display:grid;place-items:center;font:700 19px var(--f-disp)}
+h1 .logo{width:32px;height:32px;border-radius:9px;background:#fff;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.25)}h1 .logo img{display:block}
 .grid{align-items:start}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
 @media (max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -125,12 +125,13 @@ td.hm{font-weight:600}
 .mt .q{background:var(--ink);color:var(--panel);border-radius:7px;padding:1px 8px;font:700 14px var(--f-body);font-variant-numeric:tabular-nums}
 .dia{margin:8px 2px -4px;font:700 13px var(--f-disp);letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:10px}
 .dia::after{content:"";flex:1;height:1px;background:var(--line)}
+.otrob{display:flex;flex-direction:column;gap:8px;border-top:1px dashed var(--line);padding-top:10px}
 .maq{background:var(--cyan);color:#06202c;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:8px;vertical-align:middle}
 </style>
 
 </head><body>
 <header><div class="in">
-  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1><span class="logo" aria-hidden="true">M</span>Materiales por WO</h1>
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1><span class="logo"><img src="../icono.png" alt="Mobisond" width="24" height="24"></span>Materiales por WO</h1>
     <div class="seg proy" role="group"><button class="btn sel" id="pL" type="button">Lineales</button><button class="btn" id="pG" type="button">GPON</button></div></div>
   <div class="sub" id="sub">Descargas de materiales en las WOT</div>
   <nav class="tabs" role="tablist" id="tabs" hidden>
@@ -351,7 +352,9 @@ function pintarA(){
     return linea(x)+
       (s ? '<div class="sug"><span class="nota">Asignada a la WOT:</span><button class="chip si" data-id="'+esc(x.id)+'" data-c="'+esc(s)+'">✓ '+esc(s)+'</button></div>' : '<div class="nota">La WOT no tiene a nadie asignado: elegí la cuadrilla.</div>')+
       '<div class="chips">'+cs.filter(function(c){return c!==s;}).map(function(c){ return '<button class="chip" data-id="'+esc(x.id)+'" data-c="'+esc(c)+'">'+esc(c)+'</button>'; }).join("")+
+      '<button class="chip div" type="button" data-otro="'+esc(x.id)+'">Otro…</button>'+
       (+x.cant > 1 ? '<button class="chip div" data-dividir="'+esc(x.id)+'">✂️ Dividir entre cuadrillas</button>' : '')+'</div>'+
+      '<div class="otrob" id="ot-'+esc(x.id)+'" hidden></div>'+
       '<div class="split" id="sp-'+esc(x.id)+'" hidden></div>';
   }, function(xs){   // varias descargas de la misma WO con la misma cuadrilla sugerida: un botón para asignarlas todas
     var s = sugerida(xs[0]);
@@ -398,6 +401,13 @@ document.addEventListener("click",function(e){
   if (ag){ var box=$("sp-"+ag.dataset.mas); box.querySelector(".filas").insertAdjacentHTML("beforeend", filaSplit(pendPor(ag.dataset.mas), "", "")); return; }
   var gs=e.target.closest("[data-guardar]");
   if (gs){ guardarDivision(gs.dataset.guardar, gs); return; }
+  var ot=e.target.closest("[data-otro]");
+  if (ot){ abrirOtro(ot.dataset.otro); return; }
+  var ok2=e.target.closest("[data-otrok]");
+  if (ok2){ var xo=pendPor(ok2.dataset.otrok), n=$("oti-"+ok2.dataset.otrok).value.trim(); if (!xo) return;
+    if (!n){ toast("Escribí o elegí la cuadrilla"); return; } asignar(xo, [{cuadrilla:n, cant:+xo.cant}], ok2); return; }
+  var oc=e.target.closest("[data-otroc]");
+  if (oc){ $("ot-"+oc.dataset.otroc).hidden = true; return; }
   var td=e.target.closest("[data-todo]");
   if (td){ asignarTodo(td.dataset.todo.split(",").map(pendPor).filter(Boolean), td.dataset.c, td); return; }
   var b=e.target.closest("[data-id]"); if(!b) return;
@@ -432,6 +442,20 @@ function asignar(x, rep, boton){
     x.reparto=rep; st.pend=st.pend.filter(function(z){return z!==x;}); st.ult7=st.ult7.filter(function(z){return z.id!==x.id;}); st.ult7.unshift(x); actualizar(x);
     pintarA(); toast(x.wo+" → "+rep.map(function(r){ return r.cuadrilla+(rep.length>1?" ("+num(r.cant)+")":""); }).join(" · "), function(){ volverAPendiente(x, []); });
   }, function(e){ if (boton) boton.disabled=false; toast(e.message); });
+}
+// "Otra cuadrilla": la de otro proyecto (ej. una de GPON que usó material de Lineales) o cualquier nombre
+function abrirOtro(id){
+  var bx = $("ot-"+id); if (!bx) return;
+  if (!bx.hidden){ bx.hidden = true; return; }
+  var otro = st.proy==="lineales" ? "gpon" : "lineales", ya = cuadrillas();
+  var ops = LISTA[otro].concat(LISTA[st.proy]).filter(function(c,i,a){ return a.indexOf(c)===i; });
+  bx.innerHTML = '<span class="nota">Cuadrillas de '+(otro==="gpon"?"GPON":"Lineales")+' o escribí otro nombre:</span>'+
+    '<div class="chips">'+LISTA[otro].filter(function(c){ return ya.indexOf(c)<0; }).map(function(c){ return '<button class="chip" type="button" data-id="'+esc(id)+'" data-c="'+esc(c)+'">'+esc(c)+'</button>'; }).join("")+'</div>'+
+    '<div class="fs"><input id="oti-'+esc(id)+'" list="otL-'+esc(id)+'" placeholder="Nombre de la cuadrilla" autocomplete="off" style="flex:1;min-width:180px;width:auto;text-align:left">'+
+    '<datalist id="otL-'+esc(id)+'">'+ops.map(function(c){ return '<option value="'+esc(c)+'">'; }).join("")+'</datalist>'+
+    '<button class="btn pri" type="button" data-otrok="'+esc(id)+'">Asignar</button><button class="btn" type="button" data-otroc="'+esc(id)+'">Cancelar</button></div>';
+  bx.hidden = false;
+  var i = $("oti-"+id); i.addEventListener("keydown", function(ev){ if (ev.key==="Enter"){ ev.preventDefault(); bx.querySelector("[data-otrok]").click(); } if (ev.key==="Escape") bx.hidden = true; });
 }
 function asignarTodo(xs, c, boton){
   if (!xs.length) return; boton.disabled = true;
