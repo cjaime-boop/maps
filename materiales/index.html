@@ -126,12 +126,18 @@ td.hm{font-weight:600}
 .dia{margin:8px 2px -4px;font:700 13px var(--f-disp);letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:10px}
 .dia::after{content:"";flex:1;height:1px;background:var(--line)}
 .otrob{display:flex;flex-direction:column;gap:8px;border-top:1px dashed var(--line);padding-top:10px}
+.tema{margin-left:auto;width:38px;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:transparent;font-size:19px;line-height:1;cursor:pointer;display:grid;place-items:center;transition:background .2s}
+.tema:hover{background:rgba(255,255,255,.12)}.tema:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.tema.osc{background:rgba(45,205,241,.18);border-color:var(--cyan);filter:grayscale(.6) brightness(.85)}
+.proy{margin-left:0}
+body,.card,.wog,.decl,.filtros{transition:background-color .2s,border-color .2s,color .2s}
 .maq{background:var(--cyan);color:#06202c;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:8px;vertical-align:middle}
 </style>
 
 </head><body>
 <header><div class="in">
   <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1><span class="logo"><img src="../icono.png" alt="Mobisond" width="24" height="24"></span>Materiales por WO</h1>
+    <button class="tema" id="tema" type="button" title="Modo claro / oscuro" aria-label="Cambiar a modo oscuro">💡</button>
     <div class="seg proy" role="group"><button class="btn sel" id="pL" type="button">Lineales</button><button class="btn" id="pG" type="button">GPON</button></div></div>
   <div class="sub" id="sub">Descargas de materiales en las WOT</div>
   <nav class="tabs" role="tablist" id="tabs" hidden>
@@ -187,6 +193,16 @@ td.hm{font-weight:600}
 </div></main>
 <div class="toast" id="toast" hidden></div>
 <script>
+// modo claro / oscuro: la lamparita lo cambia y se recuerda en esta compu; si nunca la tocaron, sigue al sistema
+(function(){
+  var t = null; try { t = localStorage.getItem("mat_tema"); } catch(_){}
+  var osc = function(){ return t ? t==="dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
+  var pintar = function(){ if (t) document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme");
+    var b = document.getElementById("tema"), o = osc(); b.classList.toggle("osc", o); b.setAttribute("aria-label", o ? "Cambiar a modo claro" : "Cambiar a modo oscuro"); b.title = o ? "Pasar a modo claro" : "Pasar a modo oscuro"; };
+  document.getElementById("tema").onclick = function(){ t = osc() ? "light" : "dark"; try { localStorage.setItem("mat_tema", t); } catch(_){} pintar(); };
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", pintar);
+  pintar();
+})();
 var SB = "https://gnqvhlpknxtdnzuxfybc.supabase.co", KEY = "sb_publishable_dUhjyCfRfNtLVLfOYnJ1WA_hfPD3kk9";
 // las cuadrillas de cada proyecto (las mismas de la app de pedidos)
 var LISTA = {lineales: ["Diego D' Olivo","Cristian Penayo","Diego Penayo","Gustavo Blanco","Brian Soria","Hugo Romero","Sergio Godoy"],
