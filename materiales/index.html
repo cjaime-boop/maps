@@ -154,7 +154,6 @@ td.hm{font-weight:600}
       <label for="bus" class="grow">Buscar WO<input id="bus" placeholder="ej: WO0000000"></label>
       <button class="btn pri" id="copiar" type="button">Copiar resumen</button>
     </div>
-    <div class="kpis" id="kpis"></div>
     <div class="aviso" id="avisoPend" hidden></div>
     <div class="grid">
       <div class="card"><h2>Total <span id="totN" style="font-size:13px;letter-spacing:0;text-transform:none"></span></h2><div class="tw"><table id="tTot"></table></div></div>
@@ -272,9 +271,6 @@ function pintarC(){
     : '<tbody><tr><td class="vacio">No hay descargas con esos filtros.</td></tr></tbody>';
   $("totN").textContent = new Set(fs.map(function(l){return l.x.id;})).size + " descargas · " + new Set(fs.map(function(l){return l.x.wo;})).size + " WO";
   var np = deProy(st.filas).filter(function(x){ return !x.reparto.length; }).length;
-  var kp = [[new Set(fs.map(function(l){return l.x.wo;})).size, "WO"], [new Set(fs.map(function(l){return l.x.id;})).size, "Descargas"],
-            [new Set(fs.filter(function(l){return l.cuadrilla;}).map(function(l){return l.cuadrilla;})).size, "Cuadrillas"], [np, "Sin asignar", np ? "w" : ""]];
-  $("kpis").innerHTML = kp.map(function(k){ return '<div class="kpi '+(k[2]||"")+'"><b>'+k[0]+'</b><span>'+k[1]+'</span></div>'; }).join("");
   $("avisoPend").hidden = !np; $("avisoPend").textContent = "⏳ Hay " + np + (np===1?" descarga":" descargas") + " de este período que todavía no tienen cuadrilla asignada: no entran en los totales por cuadrilla.";
   var gk = function(l){ return (l.x.wo||"Sin WO")+"|"+dmy(l.x.fecha); }, ant = null;
   $("tDes").innerHTML = fs.length ? '<thead><tr><th>Material</th><th class="n">Cant.</th><th>Cuadrilla</th></tr></thead><tbody>' +
