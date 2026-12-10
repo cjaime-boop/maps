@@ -95,6 +95,7 @@ header{background:linear-gradient(135deg,#0d3150 0%,#1a5b8d 62%,#1f74b0 100%);po
 header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--cyan),transparent 70%);opacity:.8}
 h1{display:flex;align-items:center;gap:10px}
 h1 .logo{width:30px;height:30px;border-radius:8px;background:var(--cyan);color:#06202c;display:grid;place-items:center;font:700 19px var(--f-disp)}
+.grid{align-items:start}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
 @media (max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;border-top:3px solid var(--accent)}
@@ -334,8 +335,8 @@ function pintarA(){
     var mas = b && ys.length > 150 ? ys.length - 150 : 0; if (mas) ys = ys.slice(0, 150);
     var masBtn = !b && c7 > "2026-09-01" ? '<div class="vacio" style="text-align:center"><button class="btn" type="button" id="masA">Mostrar más</button></div>' : '';
     $("lista").innerHTML = agrupar(ys, true, function(x){ return linea(x)+'<div class="ya"><b>✓ '+repTxt(x)+'</b><button class="btn" data-cambiar="'+esc(x.id)+'" type="button">Cambiar</button>'+
-      (x.wo ? '<button class="btn" data-agregar="'+esc(x.wo)+'" data-cua="'+esc(x.reparto[0].cuadrilla)+'" type="button">＋ Material</button>' : '')+
-      (x.manual ? '<button class="btn" data-borrar="'+esc(x.id)+'" type="button">🗑 Borrar</button>' : '')+'</div>'; })
+      (x.manual ? '<button class="btn" data-borrar="'+esc(x.id)+'" type="button">🗑 Borrar</button>' : '')+'</div>'; },
+      function(xs){ var x=xs[0]; return x.wo ? '<button class="btn todo" data-agregar="'+esc(x.wo)+'" data-cua="'+esc(x.reparto[0].cuadrilla)+'" type="button">＋ Material</button>' : ''; })
       + (mas ? '<div class="vacio">… y '+mas+' más: escribí la WO completa.</div>' : '')
       || '<div class="vacio">'+(b ? 'No encontré esa WO asignada.' : 'No hay descargas asignadas en la última semana.')+'</div>';
     $("lista").insertAdjacentHTML("beforeend", masBtn);
