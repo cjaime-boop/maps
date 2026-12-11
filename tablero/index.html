@@ -77,6 +77,9 @@ svg{display:block;width:100%;height:auto}
 #pop select,#pop input{width:100%;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;padding:8px 9px;font:13px inherit}
 #pop .bt{display:flex;gap:8px;margin-top:14px}#pop .bt button{flex:1;border:0;border-radius:8px;padding:9px;font:600 13px inherit;cursor:pointer}
 #pop .p1{background:#2563eb;color:#fff}#pop .p2{background:#f1f5f9;color:#334155}#pop .q{font-size:11.5px;color:var(--mu);margin-top:10px}#pop .er{color:var(--red);font-size:12px;min-height:14px;margin-top:6px}
+.ojos{display:inline-flex;align-items:center;gap:6px;margin-right:10px;background:#fef3c7;color:#92400e;border-radius:999px;padding:5px 12px 5px 8px;font-weight:700;font-size:13px;box-shadow:0 0 0 3px rgba(254,243,199,.35);vertical-align:middle}
+.ojos[hidden]{display:none}.ojos i{font-style:normal;font-size:20px;line-height:1;display:inline-block;animation:mira 4s infinite}
+@keyframes mira{0%,40%,100%{transform:translateX(0)}50%,60%{transform:translateX(-3px)}70%,80%{transform:translateX(3px)}88%{transform:scaleY(.1)}92%{transform:scaleY(1)}}
 .salir{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:8px;padding:7px 12px;font:600 13px inherit;cursor:pointer}.salir:hover{background:rgba(255,255,255,.28)}
 /* ---- temas de época: se prenden solos según la fecha (ver TEMAS en el script) ---- */
 .top{position:relative;overflow:hidden}
@@ -133,7 +136,7 @@ body.navidad #arbol{display:block}
 <div id="pop" hidden><div class="box" id="popb"></div></div>
 <div id="app" hidden>
 <div class="top"><div class="fest copos" id="copos"></div><div class="fest luces" id="luces"></div><div class="r1"><div><h1>📊 Tablero Mobisond · ATC<span class="feliz">✨ Felices fiestas</span></h1><small id="act"></small></div>
-<div class="seg"><button data-v="vivo" class="on">En vivo</button><button data-v="dia">Día</button><button data-v="semana">Semana</button><button data-v="mes">Mes</button><button data-v="anio">Año</button></div><button class="salir" id="salir" title="Cerrar sesión">Salir</button><select id="per"></select></div>
+<div class="seg"><button data-v="vivo" class="on">En vivo</button><button data-v="dia">Día</button><button data-v="semana">Semana</button><button data-v="mes">Mes</button><button data-v="anio">Año</button></div><span class="ojos" id="ojos" hidden title="Alguien está mirando el tablero con la clave de solo lectura"><i>👀</i><b id="ojosn"></b></span><button class="salir" id="salir" title="Cerrar sesión">Salir</button><select id="per"></select></div>
 <div class="tabs" id="tabs"><button data-p="lineales" class="on">🔧 Lineales</button><button data-p="gpon">📡 GPON</button><button data-p="termino">📈 En término</button><button data-p="simul">⏱️ Simultaneidad</button></div></div>
 <div class="wrap" id="wrap"></div></div>
 <script>
@@ -1021,7 +1024,7 @@ body.navidad #arbol{display:block}
       return leer(lect).then(function (j) { return [j, lect]; });
     }).then(function (x) {
       var j = x[0];
-      st.datos = j; st.pass = x[1]; lsSet('tab_pass', pass);
+      st.datos = j; st.pass = x[1]; lsSet('tab_pass', pass); setTimeout(presencia, 500);
       $('login').hidden = true; $('app').hidden = false; pintar();
     }, function (e) {
       $('login').hidden = false; $('app').hidden = true;
@@ -1145,8 +1148,23 @@ body.navidad #arbol{display:block}
     pintar();
   })();
   $('entrar').onclick = function () { arrancar($('pass').value); };
+  // ---------- 👀: cada tablero a la vista avisa que está mirando; con la clave de edición se ve cuántos miran en solo lectura
+  var PID = (function () { var k = 'tab_pid', v = null; try { v = localStorage.getItem(k); } catch (e) {}
+    if (!v) { v = Math.random().toString(36).slice(2) + Date.now().toString(36); try { localStorage.setItem(k, v); } catch (e) {} } return v; })();
+  function presencia() {
+    if (!st.pass || document.visibilityState !== 'visible') return;
+    fetch(SB + '/rest/v1/rpc/tab_presencia', {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'},
+      body: JSON.stringify({p_pass: st.edita || st.pass, p_id: PID})})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var n = st.edita && j && j.lectura ? +j.lectura : 0;
+        $('ojos').hidden = !n; $('ojosn').textContent = n === 1 ? 'mirando' : n + ' mirando';
+      }, function () {});
+  }
+  setInterval(presencia, 30000);
+  document.addEventListener('visibilitychange', presencia);
   $('salir').onclick = function () {                 // cerrar sesión: se olvida la clave en esta compu
-    lsSet('tab_pass', null); clearTimeout(st.vivoT); st.pass = null; st.edita = null; st.datos = null;
+    lsSet('tab_pass', null); clearTimeout(st.vivoT); st.pass = null; st.edita = null; st.datos = null; $('ojos').hidden = true;
     if ($('pop')) $('pop').hidden = true;
     $('app').hidden = true; $('login').hidden = false; $('pass').value = ''; $('err').textContent = ''; $('pass').focus();
   };
