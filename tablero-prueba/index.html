@@ -74,13 +74,14 @@ svg{display:block;width:100%;height:auto}
 #pop select,#pop input{width:100%;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;padding:8px 9px;font:13px inherit}
 #pop .bt{display:flex;gap:8px;margin-top:14px}#pop .bt button{flex:1;border:0;border-radius:8px;padding:9px;font:600 13px inherit;cursor:pointer}
 #pop .p1{background:#2563eb;color:#fff}#pop .p2{background:#f1f5f9;color:#334155}#pop .q{font-size:11.5px;color:var(--mu);margin-top:10px}#pop .er{color:var(--red);font-size:12px;min-height:14px;margin-top:6px}
+.salir{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:8px;padding:7px 12px;font:600 13px inherit;cursor:pointer}.salir:hover{background:rgba(255,255,255,.28)}
 </style></head><body>
 <div id="login" hidden><h2>📊 Tablero Mobisond</h2><p>Escribí la contraseña del tablero.</p>
 <input id="pass" type="password" autocomplete="current-password"><button id="entrar">Entrar</button><div class="err" id="err"></div></div>
 <div id="pop" hidden><div class="box" id="popb"></div></div>
 <div id="app" hidden>
 <div class="top"><div class="r1"><div><h1>📊 Tablero Mobisond · ATC</h1><small id="act"></small></div>
-<div class="seg"><button data-v="vivo" class="on">En vivo</button><button data-v="dia">Día</button><button data-v="semana">Semana</button><button data-v="mes">Mes</button><button data-v="anio">Año</button></div><select id="per"></select></div>
+<div class="seg"><button data-v="vivo" class="on">En vivo</button><button data-v="dia">Día</button><button data-v="semana">Semana</button><button data-v="mes">Mes</button><button data-v="anio">Año</button></div><button class="salir" id="salir" title="Cerrar sesión">Salir</button><select id="per"></select></div>
 <div class="tabs" id="tabs"><button data-p="lineales" class="on">🔧 Lineales</button><button data-p="gpon">📡 GPON</button><button data-p="termino">📈 En término</button><button data-p="simul">⏱️ Simultaneidad</button></div></div>
 <div class="wrap" id="wrap"></div></div>
 <script>
@@ -951,6 +952,11 @@ svg{display:block;width:100%;height:auto}
   document.querySelectorAll('.tabs button').forEach(function (b) { b.onclick = function () { st.proy = b.dataset.p; document.querySelectorAll('.tabs button').forEach(function (x) { x.className = x === b ? 'on' : ''; }); pintar(); }; });
   $('per').onchange = function () { st.per = +this.value; pintar(); };
   $('entrar').onclick = function () { arrancar($('pass').value); };
+  $('salir').onclick = function () {                 // cerrar sesión: se olvida la clave en esta compu
+    lsSet('tab_pass', null); clearTimeout(st.vivoT); st.pass = null; st.edita = null; st.datos = null;
+    if ($('pop')) $('pop').hidden = true;
+    $('app').hidden = true; $('login').hidden = false; $('pass').value = ''; $('err').textContent = ''; $('pass').focus();
+  };
   $('pass').onkeydown = function (e) { if (e.key === 'Enter') arrancar($('pass').value); };
   var guardada = lsGet('tab_pass');
   if (guardada) arrancar(guardada); else $('login').hidden = false;

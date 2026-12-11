@@ -50,12 +50,13 @@ svg{display:block;width:100%;height:auto}
 .chip{display:inline-block;border-radius:10px;padding:3px 9px;font-size:11.5px;font-weight:700;white-space:nowrap}
 .vt td{vertical-align:top}.vt td:first-child,.vt td:nth-child(5){white-space:nowrap}.vt small{color:var(--mu)}
 @media (max-width:820px){.k2{grid-column:span 6}.trm{grid-template-columns:1fr}.k{grid-column:span 12}.c{grid-column:span 12}.wrap{padding:14px}.top{padding:14px 14px 0}.seg{margin-left:0}}
+.salir{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:8px;padding:7px 12px;font:600 13px inherit;cursor:pointer}.salir:hover{background:rgba(255,255,255,.28)}
 </style></head><body>
 <div id="login" hidden><h2>📊 Tablero Mobisond</h2><p>Escribí la contraseña del tablero.</p>
 <input id="pass" type="password" autocomplete="current-password"><button id="entrar">Entrar</button><div class="err" id="err"></div></div>
 <div id="app" hidden>
 <div class="top"><div class="r1"><div><h1>📊 Tablero Mobisond · ATC</h1><small id="act"></small></div>
-<div class="seg"><button data-v="vivo" class="on">En vivo</button><button data-v="dia">Día</button><button data-v="semana">Semana</button><button data-v="mes">Mes</button><button data-v="anio">Año</button></div><select id="per"></select></div>
+<div class="seg"><button data-v="vivo" class="on">En vivo</button><button data-v="dia">Día</button><button data-v="semana">Semana</button><button data-v="mes">Mes</button><button data-v="anio">Año</button></div><button class="salir" id="salir" title="Cerrar sesión">Salir</button><select id="per"></select></div>
 <div class="tabs" id="tabs"><button data-p="lineales" class="on">🔧 Lineales</button><button data-p="gpon">📡 GPON</button><button data-p="termino">📈 En término</button><button data-p="simul">⏱️ Simultaneidad</button></div></div>
 <div class="wrap" id="wrap"></div></div>
 <script>
@@ -840,6 +841,11 @@ svg{display:block;width:100%;height:auto}
   document.querySelectorAll('.tabs button').forEach(function (b) { b.onclick = function () { st.proy = b.dataset.p; document.querySelectorAll('.tabs button').forEach(function (x) { x.className = x === b ? 'on' : ''; }); pintar(); }; });
   $('per').onchange = function () { st.per = +this.value; pintar(); };
   $('entrar').onclick = function () { arrancar($('pass').value); };
+  $('salir').onclick = function () {                 // cerrar sesión: se olvida la clave en esta compu
+    lsSet('tab_pass', null); clearTimeout(st.vivoT); st.pass = null; st.edita = null; st.datos = null;
+    if ($('pop')) $('pop').hidden = true;
+    $('app').hidden = true; $('login').hidden = false; $('pass').value = ''; $('err').textContent = ''; $('pass').focus();
+  };
   $('pass').onkeydown = function (e) { if (e.key === 'Enter') arrancar($('pass').value); };
   var guardada = lsGet('tab_pass');
   if (guardada) arrancar(guardada); else $('login').hidden = false;
