@@ -85,7 +85,9 @@ svg{display:block;width:100%;height:auto}
 .ojpop{position:fixed;top:62px;right:20px;z-index:30;width:320px;background:#1c0505;color:#fecaca;border:1px solid #7f1d1d;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.5),0 0 18px rgba(220,38,38,.45);padding:12px 14px;font-size:13px}
 .ojpop[hidden]{display:none}.ojpop h5{margin:0 0 8px;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#fca5a5}
 .ojpop div{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid rgba(127,29,29,.6)}.ojpop div:first-of-type{border-top:0}
-.ojpop i{font-style:normal;font-size:20px}.ojpop small{display:block;color:#f87171;font-size:11.5px}
+.ojpop i{font-style:normal;font-size:20px}.ojpop span{flex:1;min-width:0}.ojpop b{color:#fff;font-size:14px}.ojpop small.dd{color:#fca5a5}
+.ojb{border:0;background:rgba(255,255,255,.08);border-radius:8px;width:30px;height:30px;cursor:pointer;color:#fecaca;font-size:13px;flex:none}.ojb:hover{background:rgba(255,255,255,.18)}
+.ojpop .nom input{width:100%;box-sizing:border-box;background:#2a0a0a;color:#fff;border:1px solid #7f1d1d;border-radius:8px;padding:6px 8px;font:13px inherit;margin-bottom:3px}.ojpop small{display:block;color:#f87171;font-size:11.5px}
 @keyframes parpadea{0%,92%,100%{height:0}95%{height:60px}}
 @keyframes late{0%,100%{box-shadow:0 0 12px 2px rgba(220,38,38,.55),inset 0 0 8px rgba(0,0,0,.8)}50%{box-shadow:0 0 22px 7px rgba(220,38,38,.85),inset 0 0 8px rgba(0,0,0,.8)}}
 body.vigilado:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;box-shadow:inset 0 0 90px 10px rgba(127,29,29,.45);animation:vig 3s infinite ease-in-out}
@@ -1173,11 +1175,23 @@ body.navidad #arbol{display:block}
     var q = st.quienes || [], ahora = Date.now();
     $('ojpop').innerHTML = '<h5>Mirando ahora</h5>' + (q.length ? q.map(function (x) {
       var d = String(x.disp || 'Dispositivo desconocido'), ic = /Celular/.test(d) ? '📱' : /Tablet/.test(d) ? '📲' : '💻';
-      return '<div><i>' + ic + '</i><span>' + esc(d) + '<small>desde hace ' + dur((ahora - x.desde) / 60000) + '</small></span></div>';
+      if (st.nombrando === x.id) return '<div><i>' + ic + '</i><span class="nom"><input id="ojnom" maxlength="60" placeholder="Ej.: Jefe · PC oficina" value="' + esc(x.nombre || '') + '">' +
+        '<small>' + esc(d) + '</small></span><button class="ojb" type="button" data-ojg="' + esc(x.id) + '" title="Guardar">✔</button></div>';
+      return '<div><i>' + ic + '</i><span>' + (x.nombre ? '<b>' + esc(x.nombre) + '</b><small class="dd">' + esc(d) + '</small>' : esc(d)) +
+        '<small>desde hace ' + dur((ahora - x.desde) / 60000) + '</small></span><button class="ojb" type="button" data-ojn="' + esc(x.id) + '" title="Ponerle nombre">✏️</button></div>';
     }).join('') : '<div>Nadie</div>');
   }
   document.addEventListener('click', function (e) {
-    if (e.target.closest('#ojos')) { listaOjos(); $('ojpop').hidden = !$('ojpop').hidden; return; }
+    if (e.target.closest('#ojos')) { st.nombrando = null; listaOjos(); $('ojpop').hidden = !$('ojpop').hidden; return; }
+    var nb = e.target.closest('[data-ojn]');
+    if (nb) { st.nombrando = nb.dataset.ojn; listaOjos(); var inp = $('ojnom'); inp.focus(); inp.select();
+      inp.onkeydown = function (ev) { if (ev.key === 'Enter') $('ojpop').querySelector('[data-ojg]').click(); if (ev.key === 'Escape') { st.nombrando = null; listaOjos(); } }; return; }
+    var gb = e.target.closest('[data-ojg]');
+    if (gb) { var id = gb.dataset.ojg, nom = $('ojnom').value.trim();
+      fetch(SB + '/rest/v1/rpc/tab_presencia_nombrar', {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'},
+        body: JSON.stringify({p_clave: st.edita, p_id: id, p_nombre: nom})}).then(function (r) {
+          if (r.ok) (st.quienes || []).forEach(function (x) { if (x.id === id) x.nombre = nom || null; });
+          st.nombrando = null; listaOjos(); }); return; }
     if (!e.target.closest('#ojpop')) $('ojpop').hidden = true;
   });
   function presencia() {
@@ -1189,7 +1203,7 @@ body.navidad #arbol{display:block}
         var n = st.edita && j && j.lectura ? +j.lectura : 0;
         $('ojos').hidden = !n; $('ojosn').textContent = n > 1 ? n : ''; $('ojosn').className = n > 1 ? 'n' : '';
         st.quienes = (j && j.quienes) || [];
-        if (!n) $('ojpop').hidden = true; else if (!$('ojpop').hidden) listaOjos();
+        if (!n) $('ojpop').hidden = true; else if (!$('ojpop').hidden && !st.nombrando) listaOjos();
         document.body.classList.toggle('vigilado', !!n);
       }, function () {});
   }
