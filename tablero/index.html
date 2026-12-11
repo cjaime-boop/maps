@@ -77,12 +77,28 @@ svg{display:block;width:100%;height:auto}
 #pop .bt{display:flex;gap:8px;margin-top:14px}#pop .bt button{flex:1;border:0;border-radius:8px;padding:9px;font:600 13px inherit;cursor:pointer}
 #pop .p1{background:#2563eb;color:#fff}#pop .p2{background:#f1f5f9;color:#334155}#pop .q{font-size:11.5px;color:var(--mu);margin-top:10px}#pop .er{color:var(--red);font-size:12px;min-height:14px;margin-top:6px}
 .salir{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:8px;padding:7px 12px;font:600 13px inherit;cursor:pointer}.salir:hover{background:rgba(255,255,255,.28)}
+/* ---- temas de época: se prenden solos según la fecha (ver TEMAS en el script) ---- */
+.top{position:relative;overflow:hidden}
+.fest{display:none}
+body.navidad .fest{display:block}
+body.navidad .top{background:linear-gradient(135deg,#0f3b2e 0%,#1e3a5f 55%,#7a1f2b 100%);padding-bottom:22px}
+body.navidad .top h1:before{content:"🎄 "}
+body.navidad .feliz{display:inline-block}
+.feliz{display:none;margin-left:10px;font-weight:600;font-size:12px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:2px 10px;vertical-align:3px}
+.luces{position:absolute;left:0;right:0;bottom:4px;height:18px;pointer-events:none}
+.luces:before{content:"";position:absolute;left:-2%;right:-2%;top:2px;height:14px;border-top:2px solid rgba(20,40,30,.9);border-radius:0 0 50% 50%/0 0 100% 100%}
+.luces i{position:absolute;top:6px;width:7px;height:11px;border-radius:50% 50% 45% 45%;animation:titila 1.8s infinite ease-in-out}
+.luces i:before{content:"";position:absolute;left:1px;top:-3px;width:5px;height:4px;background:#1f2d24;border-radius:1px}
+@keyframes titila{0%,100%{opacity:1;filter:brightness(1.15)}50%{opacity:.45;filter:brightness(.8)}}
+.copos i{position:absolute;top:-12px;color:#fff;opacity:.75;font-style:normal;font-size:11px;animation:cae linear infinite;pointer-events:none}
+@keyframes cae{to{transform:translateY(130px) translateX(12px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.luces i,.copos i{animation:none}.copos{display:none}}
 </style></head><body>
 <div id="login" hidden><h2>📊 Tablero Mobisond</h2><p>Escribí la contraseña del tablero.</p>
 <input id="pass" type="password" autocomplete="current-password"><button id="entrar">Entrar</button><div class="err" id="err"></div></div>
 <div id="pop" hidden><div class="box" id="popb"></div></div>
 <div id="app" hidden>
-<div class="top"><div class="r1"><div><h1>📊 Tablero Mobisond · ATC</h1><small id="act"></small></div>
+<div class="top"><div class="fest copos" id="copos"></div><div class="fest luces" id="luces"></div><div class="r1"><div><h1>📊 Tablero Mobisond · ATC<span class="feliz">✨ Felices fiestas</span></h1><small id="act"></small></div>
 <div class="seg"><button data-v="vivo" class="on">En vivo</button><button data-v="dia">Día</button><button data-v="semana">Semana</button><button data-v="mes">Mes</button><button data-v="anio">Año</button></div><button class="salir" id="salir" title="Cerrar sesión">Salir</button><select id="per"></select></div>
 <div class="tabs" id="tabs"><button data-p="lineales" class="on">🔧 Lineales</button><button data-p="gpon">📡 GPON</button><button data-p="termino">📈 En término</button><button data-p="simul">⏱️ Simultaneidad</button></div></div>
 <div class="wrap" id="wrap"></div></div>
@@ -982,6 +998,22 @@ svg{display:block;width:100%;height:auto}
   document.querySelectorAll('.seg button').forEach(function (b) { b.onclick = function () { st.vista = b.dataset.v; st.per = 0; document.querySelectorAll('.seg button').forEach(function (x) { x.className = x === b ? 'on' : ''; }); pintar(); }; });
   document.querySelectorAll('.tabs button').forEach(function (b) { b.onclick = function () { st.proy = b.dataset.p; document.querySelectorAll('.tabs button').forEach(function (x) { x.className = x === b ? 'on' : ''; }); pintar(); }; });
   $('per').onchange = function () { st.per = +this.value; pintar(); };
+  // ---------- temas de época: del 8/12 al 6/1, navidad (luces en el encabezado y copos de nieve). Para sumar otra
+  // época se agrega una fila: [clase del body, mes inicio, día inicio, mes fin, día fin] (meses 1-12; puede cruzar el año)
+  (function () {
+    var TEMAS = [['navidad', 12, 8, 1, 6]];
+    var h = new Date(), n = (h.getMonth() + 1) * 100 + h.getDate();
+    TEMAS.forEach(function (t) {
+      var a = t[1] * 100 + t[2], b = t[3] * 100 + t[4];
+      if (a <= b ? n >= a && n <= b : n >= a || n <= b) document.body.classList.add(t[0]);
+    });
+    if (!document.body.classList.contains('navidad')) return;
+    var col = ['#ef4444', '#facc15', '#22c55e', '#38bdf8', '#f472b6', '#fb923c'], l = '', c = '';
+    for (var i = 0; i < 46; i++) { var x = col[i % col.length];
+      l += '<i style="left:' + (i * 2.2 + 0.6).toFixed(1) + '%;background:' + x + ';box-shadow:0 0 8px ' + x + ';animation-delay:' + ((i * 0.37) % 1.8).toFixed(2) + 's"></i>'; }
+    for (var k = 0; k < 26; k++) c += '<i style="left:' + ((k * 37) % 100) + '%;font-size:' + (9 + (k % 4) * 2) + 'px;animation-duration:' + (6 + (k % 5) * 1.7) + 's;animation-delay:-' + ((k * 1.3) % 9).toFixed(1) + 's">❄</i>';
+    $('luces').innerHTML = l; $('copos').innerHTML = c;
+  })();
   $('entrar').onclick = function () { arrancar($('pass').value); };
   $('salir').onclick = function () {                 // cerrar sesión: se olvida la clave en esta compu
     lsSet('tab_pass', null); clearTimeout(st.vivoT); st.pass = null; st.edita = null; st.datos = null;
