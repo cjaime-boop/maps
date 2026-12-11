@@ -80,6 +80,12 @@ svg{display:block;width:100%;height:auto}
 .ojos{display:inline-flex;align-items:center;gap:4px;margin-right:12px;background:radial-gradient(circle at 50% 50%,#450a0a,#1c0505);color:#fecaca;border-radius:999px;padding:4px 14px 4px 6px;font-weight:800;font-size:12.5px;letter-spacing:.3px;text-transform:uppercase;box-shadow:0 0 14px 3px rgba(220,38,38,.65),inset 0 0 8px rgba(0,0,0,.8);animation:late 1.6s infinite ease-in-out;vertical-align:middle}
 .ojos[hidden]{display:none}.ojos .ojo{width:34px;height:34px;filter:drop-shadow(0 0 4px rgba(248,113,113,.8))}.ojos b{margin-left:6px;text-shadow:0 0 6px #ef4444}
 .ojo .parpado{animation:parpadea 5s infinite}.ojo + .ojo .parpado{animation-delay:.08s}
+#ojos{cursor:pointer}.ojos b:empty{display:none}.ojos{padding:4px 8px 4px 6px}
+.ojos b.n{background:#dc2626;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;margin-left:2px;text-shadow:none}
+.ojpop{position:fixed;top:62px;right:20px;z-index:30;width:320px;background:#1c0505;color:#fecaca;border:1px solid #7f1d1d;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.5),0 0 18px rgba(220,38,38,.45);padding:12px 14px;font-size:13px}
+.ojpop[hidden]{display:none}.ojpop h5{margin:0 0 8px;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#fca5a5}
+.ojpop div{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid rgba(127,29,29,.6)}.ojpop div:first-of-type{border-top:0}
+.ojpop i{font-style:normal;font-size:20px}.ojpop small{display:block;color:#f87171;font-size:11.5px}
 @keyframes parpadea{0%,92%,100%{height:0}95%{height:60px}}
 @keyframes late{0%,100%{box-shadow:0 0 12px 2px rgba(220,38,38,.55),inset 0 0 8px rgba(0,0,0,.8)}50%{box-shadow:0 0 22px 7px rgba(220,38,38,.85),inset 0 0 8px rgba(0,0,0,.8)}}
 body.vigilado:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;box-shadow:inset 0 0 90px 10px rgba(127,29,29,.45);animation:vig 3s infinite ease-in-out}
@@ -141,7 +147,7 @@ body.navidad #arbol{display:block}
 <div id="pop" hidden><div class="box" id="popb"></div></div>
 <div id="app" hidden>
 <div class="top"><div class="fest copos" id="copos"></div><div class="fest luces" id="luces"></div><div class="r1"><div><h1>📊 Tablero Mobisond · ATC<span class="feliz">✨ Felices fiestas</span></h1><small id="act"></small></div>
-<div class="seg"><button data-v="vivo" class="on">En vivo</button><button data-v="dia">Día</button><button data-v="semana">Semana</button><button data-v="mes">Mes</button><button data-v="anio">Año</button></div><span class="ojos" id="ojos" hidden title="Alguien está mirando el tablero con la clave de solo lectura"><svg class="ojo" viewBox="0 0 60 60"><defs><radialGradient id="esc1" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fff"/><stop offset=".75" stop-color="#f3e8e8"/><stop offset="1" stop-color="#e7b4b4"/></radialGradient><radialGradient id="iri1" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#facc15"/><stop offset=".45" stop-color="#dc2626"/><stop offset="1" stop-color="#450a0a"/></radialGradient></defs><circle cx="30" cy="30" r="28" fill="url(#esc1)" stroke="#7f1d1d" stroke-width="2"/><path d="M4 26 q8 2 11 7 M6 40 q7-3 10-1 M56 24 q-8 3-10 8 M54 41 q-6-4-11-1 M30 3 q-2 6 1 10" stroke="#dc2626" stroke-width="1.2" fill="none" opacity=".75"/><g class="pupila"><circle cx="30" cy="30" r="12" fill="url(#iri1)"/><circle cx="30" cy="30" r="5.5" fill="#000"/><circle cx="26.5" cy="26.5" r="2.2" fill="#fff" opacity=".9"/></g><rect class="parpado" x="0" y="0" width="60" height="0" fill="#3f0d0d"/></svg><svg class="ojo" viewBox="0 0 60 60"><defs><radialGradient id="esc2" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fff"/><stop offset=".75" stop-color="#f3e8e8"/><stop offset="1" stop-color="#e7b4b4"/></radialGradient><radialGradient id="iri2" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#facc15"/><stop offset=".45" stop-color="#dc2626"/><stop offset="1" stop-color="#450a0a"/></radialGradient></defs><circle cx="30" cy="30" r="28" fill="url(#esc2)" stroke="#7f1d1d" stroke-width="2"/><path d="M4 26 q8 2 11 7 M6 40 q7-3 10-1 M56 24 q-8 3-10 8 M54 41 q-6-4-11-1 M30 3 q-2 6 1 10" stroke="#dc2626" stroke-width="1.2" fill="none" opacity=".75"/><g class="pupila"><circle cx="30" cy="30" r="12" fill="url(#iri2)"/><circle cx="30" cy="30" r="5.5" fill="#000"/><circle cx="26.5" cy="26.5" r="2.2" fill="#fff" opacity=".9"/></g><rect class="parpado" x="0" y="0" width="60" height="0" fill="#3f0d0d"/></svg><b id="ojosn"></b></span><button class="salir" id="salir" title="Cerrar sesión">Salir</button><select id="per"></select></div>
+<div class="seg"><button data-v="vivo" class="on">En vivo</button><button data-v="dia">Día</button><button data-v="semana">Semana</button><button data-v="mes">Mes</button><button data-v="anio">Año</button></div><span class="ojos" id="ojos" hidden title="Alguien está mirando el tablero con la clave de solo lectura"><svg class="ojo" viewBox="0 0 60 60"><defs><radialGradient id="esc1" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fff"/><stop offset=".75" stop-color="#f3e8e8"/><stop offset="1" stop-color="#e7b4b4"/></radialGradient><radialGradient id="iri1" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#facc15"/><stop offset=".45" stop-color="#dc2626"/><stop offset="1" stop-color="#450a0a"/></radialGradient></defs><circle cx="30" cy="30" r="28" fill="url(#esc1)" stroke="#7f1d1d" stroke-width="2"/><path d="M4 26 q8 2 11 7 M6 40 q7-3 10-1 M56 24 q-8 3-10 8 M54 41 q-6-4-11-1 M30 3 q-2 6 1 10" stroke="#dc2626" stroke-width="1.2" fill="none" opacity=".75"/><g class="pupila"><circle cx="30" cy="30" r="12" fill="url(#iri1)"/><circle cx="30" cy="30" r="5.5" fill="#000"/><circle cx="26.5" cy="26.5" r="2.2" fill="#fff" opacity=".9"/></g><rect class="parpado" x="0" y="0" width="60" height="0" fill="#3f0d0d"/></svg><svg class="ojo" viewBox="0 0 60 60"><defs><radialGradient id="esc2" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fff"/><stop offset=".75" stop-color="#f3e8e8"/><stop offset="1" stop-color="#e7b4b4"/></radialGradient><radialGradient id="iri2" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#facc15"/><stop offset=".45" stop-color="#dc2626"/><stop offset="1" stop-color="#450a0a"/></radialGradient></defs><circle cx="30" cy="30" r="28" fill="url(#esc2)" stroke="#7f1d1d" stroke-width="2"/><path d="M4 26 q8 2 11 7 M6 40 q7-3 10-1 M56 24 q-8 3-10 8 M54 41 q-6-4-11-1 M30 3 q-2 6 1 10" stroke="#dc2626" stroke-width="1.2" fill="none" opacity=".75"/><g class="pupila"><circle cx="30" cy="30" r="12" fill="url(#iri2)"/><circle cx="30" cy="30" r="5.5" fill="#000"/><circle cx="26.5" cy="26.5" r="2.2" fill="#fff" opacity=".9"/></g><rect class="parpado" x="0" y="0" width="60" height="0" fill="#3f0d0d"/></svg><b id="ojosn"></b></span><div class="ojpop" id="ojpop" hidden></div><button class="salir" id="salir" title="Cerrar sesión">Salir</button><select id="per"></select></div>
 <div class="tabs" id="tabs"><button data-p="lineales" class="on">🔧 Lineales</button><button data-p="gpon">📡 GPON</button><button data-p="termino">📈 En término</button><button data-p="simul">⏱️ Simultaneidad</button></div></div>
 <div class="wrap" id="wrap"></div></div>
 <script>
@@ -1156,14 +1162,34 @@ body.navidad #arbol{display:block}
   // ---------- 👀: cada tablero a la vista avisa que está mirando; con la clave de edición se ve cuántos miran en solo lectura
   var PID = (function () { var k = 'tab_pid', v = null; try { v = localStorage.getItem(k); } catch (e) {}
     if (!v) { v = Math.random().toString(36).slice(2) + Date.now().toString(36); try { localStorage.setItem(k, v); } catch (e) {} } return v; })();
+  // el dispositivo, en palabras: "Windows · Chrome · PC 1920×1080"
+  var DISP = (function () {
+    var u = navigator.userAgent, so = /Android/i.test(u) ? 'Android' : /iPhone|iPad|iPod/i.test(u) ? 'iPhone/iPad' : /Windows/i.test(u) ? 'Windows' : /Mac OS/i.test(u) ? 'Mac' : /Linux/i.test(u) ? 'Linux' : 'Otro';
+    var nav = /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Navegador';
+    var tipo = /Mobi|iPhone|Android.+Mobile/i.test(u) ? 'Celular' : /iPad|Tablet|Android/i.test(u) ? 'Tablet' : 'PC';
+    return so + ' · ' + nav + ' · ' + tipo + ' ' + screen.width + '×' + screen.height;
+  })();
+  function listaOjos() {
+    var q = st.quienes || [], ahora = Date.now();
+    $('ojpop').innerHTML = '<h5>Mirando ahora</h5>' + (q.length ? q.map(function (x) {
+      var d = String(x.disp || 'Dispositivo desconocido'), ic = /Celular/.test(d) ? '📱' : /Tablet/.test(d) ? '📲' : '💻';
+      return '<div><i>' + ic + '</i><span>' + esc(d) + '<small>desde hace ' + dur((ahora - x.desde) / 60000) + '</small></span></div>';
+    }).join('') : '<div>Nadie</div>');
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('#ojos')) { listaOjos(); $('ojpop').hidden = !$('ojpop').hidden; return; }
+    if (!e.target.closest('#ojpop')) $('ojpop').hidden = true;
+  });
   function presencia() {
     if (!st.pass || document.visibilityState !== 'visible') return;
     fetch(SB + '/rest/v1/rpc/tab_presencia', {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'},
-      body: JSON.stringify({p_pass: st.edita || st.pass, p_id: PID})})
+      body: JSON.stringify({p_pass: st.edita || st.pass, p_id: PID, p_disp: DISP})})
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         var n = st.edita && j && j.lectura ? +j.lectura : 0;
-        $('ojos').hidden = !n; $('ojosn').textContent = n === 1 ? 'te están mirando' : n + ' te están mirando';
+        $('ojos').hidden = !n; $('ojosn').textContent = n > 1 ? n : ''; $('ojosn').className = n > 1 ? 'n' : '';
+        st.quienes = (j && j.quienes) || [];
+        if (!n) $('ojpop').hidden = true; else if (!$('ojpop').hidden) listaOjos();
         document.body.classList.toggle('vigilado', !!n);
       }, function () {});
   }
