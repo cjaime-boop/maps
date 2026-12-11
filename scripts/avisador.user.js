@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Mobisond · Avisador
 // @namespace    mobisond
-// @version      3.82
+// @version      3.83
 // @description  Avisa los casos nuevos (celular, campana y grupo de Telegram), los Lineales sin notas hace 25 min, los SLA y los aceptados; comandos del bot (/status, /bandeja, /autoasignar…); dispenser de la semana, racha sin vencidos y mensajes en casos pausados.
 // @match        https://*.service-now.com/*
 // @grant        GM_xmlhttpRequest
@@ -704,6 +704,7 @@
           wo: woDe(r), wot: dv(r, 'number'), ci: dv(r, 'cmdb_ci'), proyecto: proyecto(r),
           prio: vl(r, 'priority'), prio_txt: dv(r, 'priority'), estado: estado, estado_txt: dv(r, 'state'),
           motivo: dv(r, 'u_pause_reason'), tecnico: dv(r, 'assigned_to'), abierto: utc(vl(r, 'opened_at')) || null,
+          cuadrilla: cuadrillaDeUsuario(vl(r, 'assigned_to.user_name') || dv(r, 'assigned_to.user_name')), en_curso_desde: utc(vl(r, 'work_start')) || null,
           link: linkCaso(r), descripcion: dv(r, 'short_description'),
           sla: sla ? {vence: utc(vl(sla, 'planned_end_time')) || null, vencido: vl(sla, 'has_breached') === 'true',
                       pausado: /paus/i.test(vl(sla, 'stage') + dv(sla, 'stage')), resta: dv(sla, 'business_time_left')} : null,
@@ -886,7 +887,7 @@
     var ausente = ahora - GM_getValue('ult_control', 0) > 10 * 60000;
     GM_setValue('ult_control', ahora);
     var q = 'active=true^assignment_group.nameSTARTSWITH' + GRUPOS.lineales + '^ORassignment_group.nameSTARTSWITH' + GRUPOS.gpon;
-    var campos = 'sys_id,number,parent,state,substate,u_pause_reason,priority,assignment_group,assigned_to,cmdb_ci,short_description,work_start,opened_at';
+    var campos = 'sys_id,number,parent,state,substate,u_pause_reason,priority,assignment_group,assigned_to,assigned_to.user_name,cmdb_ci,short_description,work_start,opened_at';
     var ll = camposLatLon();
     if (ll && ll.tabla === 'wm_task' && ll.campos.length) campos += ',' + ll.campos.join(',');
     api('wm_task', q, campos).then(function (casos) {
@@ -1706,6 +1707,12 @@
   // A los 7 min sin asignar: la cuadrilla activa del proyecto (cuadro ACTIVOS de la planilla de horarios, que Supabase
   // guarda cada 5 min) con menos casos abiertos. Cuadrilla de la planilla -> cuenta de ServiceNow (la pasa el Chino).
   // la tabla cuadrilla -> cuenta de ServiceNow vive en Supabase (no en este repo público): viene con el estado
+  // tablero "Cuadrillas ahora": la cuadrilla del usuario asignado (cc1l.mobi -> Diego D'Olivo), según la tabla de la asignación automática
+  function cuadrillaDeUsuario(u) {
+    var k = String(u || '').toLowerCase().trim(); if (!k) return null;
+    var c = cuentas().filter(function (x) { return String(x.usuario || '').toLowerCase().trim() === k; })[0];
+    return c ? c.quien : null;
+  }
   function cuentas() { try { return JSON.parse((autoAsig && autoAsig.cuentas) || '[]'); } catch (e) { return []; } }
   var autoAsig = null, autoAsigT = 0;
   // ojo: no llamarla normNom (esa es la de las notas de Mobisond; con el mismo nombre una pisaba a la otra)
