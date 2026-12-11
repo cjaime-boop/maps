@@ -57,7 +57,9 @@ svg{display:block;width:100%;height:auto}
 .cu .cs2{margin-top:6px;font-size:13px;line-height:1.5}.cu .mas{color:var(--mu);font-size:12px;margin-top:4px}
 .cu .ed{position:absolute;top:8px;right:8px;border:1px solid #e2e8f0;background:#fff;border-radius:8px;width:28px;height:28px;cursor:pointer;font-size:13px}
 .man{display:inline-block;font-size:10.5px;font-weight:700;color:#7c3aed;background:#ede9fe;border-radius:8px;padding:1px 6px;margin-left:4px;vertical-align:1px}
-.agq{border:1px dashed #cbd5e1;background:#f8fafc;border-radius:10px;padding:6px 12px;font:600 12.5px inherit;color:#334155;cursor:pointer;float:right}
+.agq{border:1px dashed #cbd5e1;background:#f8fafc;border-radius:8px;padding:2px 10px;font:600 14px inherit;color:#334155;cursor:pointer;float:right}
+.cfl{display:grid;grid-template-columns:10px 1fr auto 26px 30px;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:13.5px}.cfl:last-child{border-bottom:0}.cfl i{width:10px;height:10px;border-radius:50%}.cfl small{color:var(--mu);font-size:12px}.cfl .cn{font-weight:600}
+.ed2{border:0;background:none;cursor:pointer;font-size:13px;opacity:.6}.ed2:hover{opacity:1}
 #pop{position:fixed;inset:0;background:rgba(15,23,42,.35);display:grid;place-items:center;z-index:20}
 #pop[hidden]{display:none}
 #pop .box{width:min(360px,92vw);background:#fff;border-radius:14px;box-shadow:0 12px 34px rgba(15,23,42,.3);padding:16px 18px;font-size:13px}
@@ -737,24 +739,19 @@ svg{display:block;width:100%;height:auto}
     var qs = Object.keys(por).sort(function (a, b) {
       var x = por[a][0], y = por[b][0]; return (ACTIVO[x.estado] || 4) - (ACTIVO[y.estado] || 4) || a.localeCompare(b);
     });
-    var nTrab = 0;
-    var cards = qs.map(function (q) {
+    var COL = {curso: '#16a34a', camino: '#2563eb', pausado: '#d97706', sin: '#dc2626'};
+    var filas = qs.map(function (q) {
       var xs = por[q].sort(function (a, b) { return (ACTIVO[a.estado] || 4) - (ACTIVO[b.estado] || 4) || (+a.prio || 9) - (+b.prio || 9); });
-      var c = xs[0], m = man[q], esM = !!(m && (m.wo === c.wo || m.con || m.nota));
-      if (c.estado === 'curso') nTrab++;
-      var t = c.estado === 'curso' && c.en_curso_desde ? 'en curso hace ' + dur((ahora - fecha(c.en_curso_desde)) / 60000)
-            : c.estado === 'pausado' ? (c.motivo ? esc(c.motivo) : 'en pausa') : '';
-      var otros = xs.slice(1);
-      return '<div class="cu ' + c.estado + '">' + (st.edita ? '<button class="ed" data-cq="' + esc(q) + '" data-pr="' + proy + '" title="Corregir a mano">✏️</button>' : '') +
-        '<div class="n">' + esc(q) + (m && m.con ? ' + ' + esc(m.con) : '') + (esM && st.edita ? '<span class="man">manual</span>' : '') + '</div>' +
-        (m && m.nota ? '<div class="h">' + esc(m.nota) + '</div>' : '') +
-        '<div class="cs2"><b>' + esc(c.wo || '') + '</b> ' + prioNom(c.prio) + ' ' + chip(c.estado) + '<br>' + esc(c.ci || '') + (t ? ' · ' + t : '') + '</div>' +
-        (otros.length ? '<div class="mas">+' + otros.length + ' más: ' + otros.map(function (o) { return esc(o.wo) + ' (' + (EST[o.estado] || [o.estado])[0].replace(/^\S+ /, '').toLowerCase() + ')'; }).join(', ') + '</div>' : '') + '</div>';
+      var c = xs[0], m = man[q];
+      return '<div class="cfl"><i style="background:' + (COL[c.estado] || '#94a3b8') + '" title="' + esc((EST[c.estado] || [c.estado])[0]) + '"></i>' +
+        '<span class="cn"' + (m && m.nota ? ' title="' + esc(m.nota) + '"' : '') + '>' + esc(q) + (m && m.con ? ' + ' + esc(m.con) : '') + '</span><b>' + esc(c.wo || '') + '</b>' +
+        (xs.length > 1 ? '<small>+' + (xs.length - 1) + '</small>' : '<small></small>') +
+        (st.edita ? '<button class="ed2" data-cq="' + esc(q) + '" data-pr="' + proy + '" title="Corregir a mano">✏️</button>' : '') + '</div>';
     });
-    if (!cards.length && !st.edita) return '';
-    return '<div class="c full"><h3>👷 ' + proy + ' · cuadrillas ahora <span style="font-weight:400;font-size:13px;color:#64748b">· ' + qs.length + (qs.length === 1 ? ' con caso' : ' con caso') + ' · ' + nTrab + ' trabajando</span>' +
-      (st.edita ? '<button class="agq" data-cq="" data-pr="' + proy + '">＋ Agregar cuadrilla</button>' : '') + '</h3>' +
-      (cards.length ? '<div class="cq">' + cards.join('') + '</div>' : '<div class="vacio">Ninguna cuadrilla con caso ahora.</div>') + '</div>';
+    if (!filas.length && !st.edita) return '';
+    return '<div class="c vp"><h3>👷 ' + proy + ' · cuadrillas' + (st.edita ? '<button class="agq" data-cq="" data-pr="' + proy + '">＋</button>' : '') + '</h3>' +
+      '<div class="ley" style="margin:4px 0 2px"><b style="background:#16a34a;border-radius:50%"></b>en curso &nbsp; <b style="background:#2563eb;border-radius:50%"></b>en camino &nbsp; <b style="background:#d97706;border-radius:50%"></b>en pausa</div>' +
+      (filas.length ? filas.join('') : '<div class="vacio">Ninguna cuadrilla con caso ahora.</div>') + '</div>';
   }
   function abrirEditor(q, proy) {
     var j = st.vivo || {}, m = (j.manual || []).filter(function (x) { return x.proyecto === proy && x.cuadrilla === q; })[0] || {};
@@ -845,14 +842,13 @@ svg{display:block;width:100%;height:auto}
         var xs = cs.filter(function (c) { return c.proyecto === pr[0]; });
         if (!xs.length) return;
         xs.sort(function (a, b) { return ORDEN_EST.indexOf(a.estado) - ORDEN_EST.indexOf(b.estado) || (+a.prio || 9) - (+b.prio || 9) || (a.ab || 0) - (b.ab || 0); });
-        h += '<div class="c full"><h3>' + pr[0] + ' · casos abiertos</h3><div style="overflow-x:auto"><table class="vt"><tr><th>WO</th><th>Prioridad</th><th>' + pr[1] + '</th><th>Cuadrilla</th><th>Estado</th><th>Abierto hace</th><th>SLA</th></tr>' +
+        h += '<div class="c full"><h3>' + pr[0] + ' · casos abiertos</h3><div style="overflow-x:auto"><table class="vt"><tr><th>WO</th><th>Prioridad</th><th>' + pr[1] + '</th><th>Estado</th><th>Abierto hace</th><th>SLA</th></tr>' +
           xs.map(function (c) {
             var sla = !c.sla ? '<small>—</small>' : c.sla.vencido ? '<span class="pill" style="background:#fee2e2;color:#991b1b">vencido' + (c.vence && c.vence < ahora ? ' ' + (ddmm(c.vence) !== ddmm(new Date()) ? ddmm(c.vence) + ' ' : '') + hm(c.vence) : '') + '</span>' +
                 (c.vence && c.vence < ahora ? ' <small>hace ' + dur((ahora - c.vence) / 60000) + '</small>' : '')
               : c.sla.pausado ? '<span class="pill" style="background:#f1f5f9;color:#475569">en pausa</span>'
               : c.vence ? '<span class="pill" style="background:' + (c.vence - ahora < 36e5 ? '#fef3c7;color:#92400e' : '#dcfce7;color:#166534') + '">vence ' + (ddmm(c.vence) !== ddmm(new Date()) ? ddmm(c.vence) + ' ' : '') + hm(c.vence) + '</span> <small>en ' + dur((c.vence - ahora) / 60000) + '</small>' : '<small>—</small>';
-            var cq = dueno[c.wo], mc = (j.manual || []).filter(function (m) { return m.cuadrilla === cq && m.con && m.proyecto === c.proyecto; })[0];
-            return '<tr><td><b>' + esc(c.wo || '') + '</b></td><td>' + prioNom(c.prio) + '</td><td>' + esc(c.ci || '') + '</td><td>' + (cq ? esc(cq) + (mc ? ' + ' + esc(mc.con) : '') : '<small>' + (c.tecnico ? esc(c.tecnico) : 'sin asignar') + '</small>') + '</td><td>' + chip(c.estado) +
+            return '<tr><td><b>' + esc(c.wo || '') + '</b></td><td>' + prioNom(c.prio) + '</td><td>' + esc(c.ci || '') + '</td><td>' + chip(c.estado) +
               (c.estado === 'pausado' && c.motivo ? '<br><small>' + esc(c.motivo) + '</small>' : '') + '</td><td>' + (c.ab ? dur((ahora - c.ab) / 60000) + '<br><small>' + ddmm(c.ab) + ' ' + hm(c.ab) + '</small>' : '') + '</td><td>' + sla + '</td></tr>';
           }).join('') + '</table></div></div>';
       });
