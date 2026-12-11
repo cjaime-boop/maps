@@ -61,6 +61,8 @@ svg{display:block;width:100%;height:auto}
 .tgr{display:grid;grid-template-columns:1fr 1.4fr 1.4fr;gap:14px;margin-top:8px}@media (max-width:820px){.tgr{grid-template-columns:1fr}}
 .tcol{background:#f8fafc;border-radius:12px;padding:10px 12px}.tcol h4{margin:0 0 6px;font-size:13.5px;display:flex;justify-content:space-between;align-items:baseline}.tcol h4 span{font-weight:500;color:var(--mu);font-size:12px}
 .tf{display:grid;grid-template-columns:10px 1fr auto auto;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #eef2f6;font-size:13px}.tf:first-of-type{border-top:0}.tf i{width:9px;height:9px;border-radius:50%}.tf i.oc{background:#16a34a}.tf i.li{background:#cbd5e1}.tf i.ds{background:#0ea5e9}.tf b{font-size:12.5px}.tf small{color:#166534;font-size:11.5px;font-weight:600}.tf small.lb{color:#94a3b8;font-weight:500}
+.tf u{text-decoration:none;color:#94a3b8;font-size:11.5px;margin-left:4px;font-variant-numeric:tabular-nums}
+.tdes{margin-top:8px;padding-top:7px;border-top:1px dashed #dbe3ec;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12px}.tdes span{color:var(--mu);font-weight:600;margin-right:2px}.tdes em{font-style:normal;background:#fff;border:1px solid #e2e8f0;border-radius:999px;padding:1px 8px;color:#334155}.tdes small{color:#94a3b8}
 .cqt{font-weight:600;font-size:12.5px;color:#166534}
 .tur{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:12.5px}.tur span{color:var(--mu);font-weight:600;margin-right:2px}
 .tur em,.dsl em{font-style:normal;border-radius:999px;padding:3px 10px;font-weight:600}.tur .oc{background:#dcfce7;color:#166534}.tur .li{background:#f1f5f9;color:#64748b}
@@ -756,8 +758,38 @@ svg{display:block;width:100%;height:auto}
       (st.edita ? ' <button class="ed2" data-wo="' + esc(c.wo) + '" title="Corregir a mano">✏️</button>' + (m ? '<span class="man">manual</span>' : '') : '');
   }
   // cuadro "En turno ahora": dispatchers y cuadrillas de la planilla; cada cuadrilla con el caso en el que está (o libre)
+  // horarios de hoy, de las tablas "Semana …" de la planilla: {clave normalizada: {txt: '07 a 15', ini: 7}}
+  function horariosHoy(j) {
+    var ss = (j.activos || {}).semanas || [], hoy = new Date(), out = {};
+    var nom = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'][hoy.getDay()];
+    var t = ss.filter(function (x) {
+      var m = /(\d{1,2})\/(\d{1,2})\D+(\d{1,2})\/(\d{1,2})/.exec(x.titulo || ''); if (!m) return false;
+      var y = hoy.getFullYear(), ini = new Date(y, +m[2] - 1, +m[1]), fin = new Date(y, +m[4] - 1, +m[3], 23, 59);
+      return fin >= ini ? hoy >= ini && hoy <= fin : hoy >= ini || hoy <= fin;
+    })[0] || ss.filter(function (x) { return (x.dias || []).indexOf(nom) >= 0; })[0];
+    if (!t) return out;
+    var k = (t.dias || []).indexOf(nom); if (k < 0) return out;
+    (t.filas || []).forEach(function (f) {
+      var h = String((f.horas || [])[k] || ''), m = /(\d{1,2})(?::\d{2})?\s*a\s*(\d{1,2})/i.exec(h);
+      out[normN(String(f.nombre).split(' - ')[0])] = {nombre: f.nombre, ini: m ? +m[1] : null, fin: m ? +m[2] : null};
+    });
+    return out;
+  }
+  function hTxt(h) { return h && h.ini !== null ? ('0' + h.ini).slice(-2) + '–' + ('0' + (h.fin % 24)).slice(-2) : ''; }
+  // cuadro "En turno ahora": dispatchers y cuadrillas de la planilla, con su horario de hoy; cada cuadrilla con el caso
+  // en el que está (o libre); abajo, en chiquito, los que entran más tarde
   function cuadroTurno(j, cs) {
-    var a = j.activos || {};
+    var a = j.activos || {}, hor = horariosHoy(j), hAhora = new Date().getHours();
+    var claves = {}; (j.cuentas || []).forEach(function (c) { claves[normN(c.clave)] = c.proyecto; });
+    var despues = function (proy) {             // proy: 'Lineales' / 'GPON' / null = dispatchers (los que no son cuadrilla)
+      var ya = (proy === 'Lineales' ? a.tl : proy === 'GPON' ? a.gpon : a.ds) || [], yaK = {};
+      ya.forEach(function (n) { yaK[normN(String(n).split(' - ')[0])] = 1; });
+      var xs = Object.keys(hor).filter(function (k) { var h = hor[k];
+        return h.ini !== null && h.ini > hAhora && !yaK[k] && (proy ? claves[k] === proy : !claves[k]); })
+        .map(function (k) { return hor[k]; }).sort(function (x, y) { return x.ini - y.ini; });
+      return xs.length ? '<div class="tdes"><span>⏳ Entran después</span>' + xs.map(function (h) { return '<em>' + esc(String(h.nombre).split(' - ')[0]) + ' <small>' + hTxt(h) + '</small></em>'; }).join('') + '</div>' : '';
+    };
+    var hDe = function (n) { return hTxt(hor[normN(String(n).split(' - ')[0])]); };
     var col = function (proy, nom) {
       var ocu = {};
       cs.forEach(function (c) { if (c.proyecto !== proy || !ocupa(c)) return; var m = manDe(j, c.wo), q = cuadDe(j, c);
@@ -770,14 +802,14 @@ svg{display:block;width:100%;height:auto}
       return '<div class="tcol"><h4>' + (proy === 'Lineales' ? '🔵' : '🟣') + ' ' + proy + '<span>' + nOc + ' de ' + fs.length + ' ocupadas</span></h4>' +
         (fs.length ? fs.map(function (f) {
           var c = f.c, en = c ? (c.estado === 'pausado' ? 'en sitio' : c.estado === 'camino' ? 'en camino' : 'en curso') : '';
-          return '<div class="tf"><i class="' + (c ? 'oc' : 'li') + '"></i><span>' + esc(f.n) + '</span>' +
+          return '<div class="tf"><i class="' + (c ? 'oc' : 'li') + '"></i><span>' + esc(f.n) + ' <u>' + hDe(f.n) + '</u></span>' +
             (c ? '<b>' + esc(c.wo) + '</b><small>' + en + '</small>' : '<small class="lb">libre</small>') + '</div>';
-        }).join('') : '<div class="vacio">Nadie en turno.</div>') + '</div>';
+        }).join('') : '<div class="vacio">Nadie en turno.</div>') + despues(proy) + '</div>';
     };
     var ds = a.ds || [];
     if (!ds.length && !(a.tl || []).length && !(a.gpon || []).length) return '';
     return '<div class="c full"><h3>👥 En turno ahora</h3><div class="tgr">' +
-      '<div class="tcol"><h4>🎧 Dispatchers<span>' + ds.length + '</span></h4>' + (ds.length ? ds.map(function (n) { return '<div class="tf"><i class="ds"></i><span>' + esc(n) + '</span></div>'; }).join('') : '<div class="vacio">—</div>') + '</div>' +
+      '<div class="tcol"><h4>🎧 Dispatchers<span>' + ds.length + '</span></h4>' + (ds.length ? ds.map(function (n) { return '<div class="tf"><i class="ds"></i><span>' + esc(n) + ' <u>' + hDe(n) + '</u></span></div>'; }).join('') : '<div class="vacio">—</div>') + despues(null) + '</div>' +
       col('Lineales', a.tl || []) + col('GPON', a.gpon || []) + '</div></div>';
   }
   function abrirEditor(wo) {
