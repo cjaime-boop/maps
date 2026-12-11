@@ -740,7 +740,14 @@ svg{display:block;width:100%;height:auto}
   function ocupa(c) { return c.estado === 'curso' || c.estado === 'camino' || (c.estado === 'pausado' && /bofo/i.test(c.motivo || '')); }
   function normN(t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, ''); }
   function manDe(j, wo) { return (j.manual || []).filter(function (m) { return m.wo === wo; })[0] || null; }
-  function cuadDe(j, c) { var m = manDe(j, c.wo); return m && m.cuadrilla ? m.cuadrilla : (c.cuadrilla || null); }
+  // la cuadrilla del caso: lo manual; si no, la que manda el Avisador; si no vino, el técnico asignado si coincide con una cuadrilla
+  function cuadDe(j, c) {
+    var m = manDe(j, c.wo); if (m && m.cuadrilla) return m.cuadrilla;
+    if (c.cuadrilla) return c.cuadrilla;
+    var t = normN(c.tecnico); if (!t) return null;
+    var x = (j.cuentas || []).filter(function (k) { return normN(k.quien) === t; })[0];
+    return x ? x.quien : null;
+  }
   function celdaCuad(j, c) {
     var m = manDe(j, c.wo), q = cuadDe(j, c), con = m && m.con;
     var txt = q ? esc(q) + (con ? ' + ' + esc(con) : '') : (c.tecnico ? esc(c.tecnico) : '');
