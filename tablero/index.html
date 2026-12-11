@@ -61,6 +61,7 @@ svg{display:block;width:100%;height:auto}
 .tgr{display:grid;grid-template-columns:1fr 1.4fr 1.4fr;gap:14px;margin-top:8px}@media (max-width:820px){.tgr{grid-template-columns:1fr}}
 .tcol{background:#f8fafc;border-radius:12px;padding:10px 12px}.tcol h4{margin:0 0 6px;font-size:13.5px;display:flex;justify-content:space-between;align-items:baseline}.tcol h4 span{font-weight:500;color:var(--mu);font-size:12px}
 .tf{display:grid;grid-template-columns:10px 1fr auto auto;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #eef2f6;font-size:13px}.tf:first-of-type{border-top:0}.tf i{width:9px;height:9px;border-radius:50%}.tf i.oc{background:#16a34a}.tf i.li{background:#cbd5e1}.tf i.ds{background:#0ea5e9}.tf b{font-size:12.5px}.tf small{color:#166534;font-size:11.5px;font-weight:600}.tf small.lb{color:#94a3b8;font-weight:500}
+.tf b.twc{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}.tf b.twc em{font-style:normal;font-weight:400;font-size:11px;color:var(--mu)}
 .tf u{text-decoration:none;color:#94a3b8;font-size:11.5px;margin-left:4px;font-variant-numeric:tabular-nums}
 .tdes{margin-top:8px;padding-top:7px;border-top:1px dashed #dbe3ec;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12px}.tdes span{color:var(--mu);font-weight:600;margin-right:2px}.tdes em{font-style:normal;background:#fff;border:1px solid #e2e8f0;border-radius:999px;padding:1px 8px;color:#334155}.tdes small{color:#94a3b8}
 .cqt{font-weight:600;font-size:12.5px;color:#166534}
@@ -851,7 +852,7 @@ body.navidad #arbol{display:block}
         (fs.length ? fs.map(function (f) {
           var c = f.c, en = c ? (c.estado === 'pausado' ? 'en sitio' : c.estado === 'camino' ? 'en camino' : 'en curso') : '';
           return '<div class="tf"><i class="' + (c ? 'oc' : 'li') + '"></i><span>' + esc(f.n) + ' <u>' + hDe(f.n) + '</u></span>' +
-            (c ? '<b>' + esc(c.wo) + '</b><small>' + en + '</small>' : '<small class="lb">libre</small>') + '</div>';
+            (c ? '<b class="twc">' + esc(c.wo) + (c.cs ? '<em>' + esc(c.cs) + '</em>' : '') + '</b><small>' + en + '</small>' : '<small class="lb">libre</small>') + '</div>';
         }).join('') : '<div class="vacio">Nadie en turno.</div>') + despues(proy) + '</div>';
     };
     var ds = a.ds || [];
@@ -1103,12 +1104,12 @@ body.navidad #arbol{display:block}
     };
     var leer = function () {
       if (!st.pass) return;
-      rpcA('tab_arbol_leer', {p_pass: st.edita || st.pass}).then(function (j) { compartido = true; lista = j || []; pintar(); }, function () {});
+      rpcA('tab_arbol_leer', {p_pass: st.edita || st.pass}).then(function (j) { compartido = true; lista = Array.isArray(j) ? j : []; pintar(); }, function () {});
     };
     var poner = function (a) {
       lista.push(a); pintar();
       if (!compartido) { guardar(); return; }
-      rpcA('tab_arbol_poner', {p_pass: st.edita || st.pass, p_x: a[0], p_y: a[1], p_adorno: a[2]}).then(function (j) { lista = j || lista; pintar(); }, function () {});
+      rpcA('tab_arbol_poner', {p_pass: st.edita || st.pass, p_x: a[0], p_y: a[1], p_adorno: a[2]}).then(function (j) { if (Array.isArray(j)) lista = j; pintar(); }, function () {});
     };
     setInterval(leer, 60000); setTimeout(leer, 1500);
     // el árbol: tres pisos de triángulos (viewBox 0 0 200 230); un punto vale si cae adentro de algún piso
