@@ -762,16 +762,15 @@ svg{display:block;width:100%;height:auto}
   function horariosHoy(j) {
     var ss = (j.activos || {}).semanas || [], hoy = new Date(), out = {};
     var nom = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'][hoy.getDay()];
-    var t = ss.filter(function (x) {
-      var m = /(\d{1,2})\/(\d{1,2})\D+(\d{1,2})\/(\d{1,2})/.exec(x.titulo || ''); if (!m) return false;
-      var y = hoy.getFullYear(), ini = new Date(y, +m[2] - 1, +m[1]), fin = new Date(y, +m[4] - 1, +m[3], 23, 59);
-      return fin >= ini ? hoy >= ini && hoy <= fin : hoy >= ini || hoy <= fin;
-    })[0] || ss.filter(function (x) { return (x.dias || []).indexOf(nom) >= 0; })[0];
-    if (!t) return out;
-    var k = (t.dias || []).indexOf(nom); if (k < 0) return out;
-    (t.filas || []).forEach(function (f) {
-      var h = String((f.horas || [])[k] || ''), m = /(\d{1,2})(?::\d{2})?\s*a\s*(\d{1,2})/i.exec(h);
-      out[normN(String(f.nombre).split(' - ')[0])] = {nombre: f.nombre, ini: m ? +m[1] : null, fin: m ? +m[2] : null};
+    // la planilla reusa las tablas y no siempre actualiza el título ("Semana 9/11 al 15/11" sigue siendo la de los
+    // dispatchers): se toman todas las tablas, cada una con la columna de hoy según sus propios días
+    ss.forEach(function (t) {
+      var k = (t.dias || []).indexOf(nom); if (k < 0) return;
+      (t.filas || []).forEach(function (f) {
+        var key = normN(String(f.nombre).split(' - ')[0]); if (!key || out[key]) return;
+        var h = String((f.horas || [])[k] || ''), m = /(\d{1,2})(?::\d{2})?\s*a\s*(\d{1,2})/i.exec(h);
+        out[key] = {nombre: f.nombre, ini: m ? +m[1] : null, fin: m ? +m[2] : null};
+      });
     });
     return out;
   }
