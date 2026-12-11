@@ -58,6 +58,9 @@ svg{display:block;width:100%;height:auto}
 .cu .ed{position:absolute;top:8px;right:8px;border:1px solid #e2e8f0;background:#fff;border-radius:8px;width:28px;height:28px;cursor:pointer;font-size:13px}
 .man{display:inline-block;font-size:10.5px;font-weight:700;color:#7c3aed;background:#ede9fe;border-radius:8px;padding:1px 6px;margin-left:4px;vertical-align:1px}
 .agq{border:1px dashed #cbd5e1;background:#f8fafc;border-radius:8px;padding:2px 10px;font:600 14px inherit;color:#334155;cursor:pointer;float:right}
+.tur{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:12.5px}.tur span{color:var(--mu);font-weight:600;margin-right:2px}
+.tur em,.dsl em{font-style:normal;border-radius:999px;padding:3px 10px;font-weight:600}.tur .oc{background:#dcfce7;color:#166534}.tur .li{background:#f1f5f9;color:#64748b}
+.dsl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 18px;font-size:13px}.dsl span{color:var(--mu);font-weight:600;margin-right:4px}.dsl em{background:#e0f2fe;color:#075985}
 .cfl{display:grid;grid-template-columns:10px 1fr auto 26px 30px;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:13.5px}.cfl:last-child{border-bottom:0}.cfl i{width:10px;height:10px;border-radius:50%}.cfl small{color:var(--mu);font-size:12px}.cfl .cn{font-weight:600}
 .ed2{border:0;background:none;cursor:pointer;font-size:13px;opacity:.6}.ed2:hover{opacity:1}
 #pop{position:fixed;inset:0;background:rgba(15,23,42,.35);display:grid;place-items:center;z-index:20}
@@ -728,66 +731,61 @@ svg{display:block;width:100%;height:auto}
     return n ? '<span class="chip" style="background:' + n[1] + ';color:' + n[2] + '">' + n[0] + '</span>' : (p ? esc(String(p)) : '');
   }
   function chip(e) { var x = EST[e] || [e || '—', '#f1f5f9', '#475569']; return '<span class="chip" style="background:' + x[1] + ';color:' + x[2] + '">' + x[0] + '</span>'; }
-  // ---------- "Cuadrillas ahora": las cuadrillas que tienen un caso (en curso, en camino o en pausa) y en cuál está cada una
-  var ACTIVO = {curso: 1, camino: 2, pausado: 3};
-  function panelCuadrillas(proy, cs, j, dueno, ahora) {
-    var por = {}, man = {};
-    (j.manual || []).forEach(function (m) { if (m.proyecto === proy) man[m.cuadrilla] = m; });
-    cs.forEach(function (c) { var q = dueno[c.wo]; if (c.proyecto === proy && q && ACTIVO[c.estado]) (por[q] = por[q] || []).push(c); });
-    // lo manual con un caso que todavía no tiene estado activo (ej. sin atender): igual cuenta, la cuadrilla está ahí
-    Object.keys(man).forEach(function (q) { var m = man[q]; cs.forEach(function (c) { if (c.wo === m.wo && c.proyecto === proy && !ACTIVO[c.estado] && c.estado === 'sin') (por[q] = por[q] || []).push(c); }); });
-    var qs = Object.keys(por).sort(function (a, b) {
-      var x = por[a][0], y = por[b][0]; return (ACTIVO[x.estado] || 4) - (ACTIVO[y.estado] || 4) || a.localeCompare(b);
-    });
-    var COL = {curso: '#16a34a', camino: '#2563eb', pausado: '#d97706', sin: '#dc2626'};
-    var filas = qs.map(function (q) {
-      var xs = por[q].sort(function (a, b) { return (ACTIVO[a.estado] || 4) - (ACTIVO[b.estado] || 4) || (+a.prio || 9) - (+b.prio || 9); });
-      var c = xs[0], m = man[q];
-      return '<div class="cfl"><i style="background:' + (COL[c.estado] || '#94a3b8') + '" title="' + esc((EST[c.estado] || [c.estado])[0]) + '"></i>' +
-        '<span class="cn"' + (m && m.nota ? ' title="' + esc(m.nota) + '"' : '') + '>' + esc(q) + (m && m.con ? ' + ' + esc(m.con) : '') + '</span><b>' + esc(c.wo || '') + '</b>' +
-        (xs.length > 1 ? '<small>+' + (xs.length - 1) + '</small>' : '<small></small>') +
-        (st.edita ? '<button class="ed2" data-cq="' + esc(q) + '" data-pr="' + proy + '" title="Corregir a mano">✏️</button>' : '') + '</div>';
-    });
-    if (!filas.length && !st.edita) return '';
-    return '<div class="c vp"><h3>👷 ' + proy + ' · cuadrillas' + (st.edita ? '<button class="agq" data-cq="" data-pr="' + proy + '">＋</button>' : '') + '</h3>' +
-      '<div class="ley" style="margin:4px 0 2px"><b style="background:#16a34a;border-radius:50%"></b>en curso &nbsp; <b style="background:#2563eb;border-radius:50%"></b>en camino &nbsp; <b style="background:#d97706;border-radius:50%"></b>en pausa</div>' +
-      (filas.length ? filas.join('') : '<div class="vacio">Ninguna cuadrilla con caso ahora.</div>') + '</div>';
+  // ---------- cuadrillas: en qué caso está cada una (columna de la tabla) y quién está en turno (planilla)
+  // Ocupada = el caso está en curso o en camino, o en pausa por Validación BOFO (la cuadrilla sigue en sitio).
+  function ocupa(c) { return c.estado === 'curso' || c.estado === 'camino' || (c.estado === 'pausado' && /bofo/i.test(c.motivo || '')); }
+  function normN(t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, ''); }
+  function manDe(j, wo) { return (j.manual || []).filter(function (m) { return m.wo === wo; })[0] || null; }
+  function cuadDe(j, c) { var m = manDe(j, c.wo); return m && m.cuadrilla ? m.cuadrilla : (c.cuadrilla || null); }
+  function celdaCuad(j, c) {
+    var m = manDe(j, c.wo), q = cuadDe(j, c), con = m && m.con;
+    var txt = q ? esc(q) + (con ? ' + ' + esc(con) : '') : '<small>' + (c.tecnico ? esc(c.tecnico) : 'sin asignar') + '</small>';
+    return '<span' + (m && m.nota ? ' title="' + esc(m.nota) + '"' : '') + (q && !ocupa(c) ? ' style="color:#94a3b8"' : '') + '>' + txt + '</span>' +
+      (st.edita ? ' <button class="ed2" data-wo="' + esc(c.wo) + '" title="Corregir a mano">✏️</button>' + (m ? '<span class="man">manual</span>' : '') : '');
   }
-  function abrirEditor(q, proy) {
-    var j = st.vivo || {}, m = (j.manual || []).filter(function (x) { return x.proyecto === proy && x.cuadrilla === q; })[0] || {};
-    var casos = (j.casos || []).filter(function (c) { return c.proyecto === proy && (ACTIVO[c.estado] || c.estado === 'sin'); });
-    var cuads = (j.cuadrillas || []).filter(function (c) { return c.proyecto === proy; }).map(function (c) { return c.nombre; });
-    var otrasCuads = (j.cuadrillas || []).filter(function (c) { return c.proyecto !== proy; }).map(function (c) { return c.nombre; });
-    var actual = m.wo || ((casos.filter(function (c) { return c.cuadrilla === q; }).sort(function (a, b) { return (ACTIVO[a.estado] || 4) - (ACTIVO[b.estado] || 4); })[0] || {}).wo) || '';
+  // fila "En turno" de cada proyecto: los de la planilla, en verde los que están en un caso
+  function enTurno(j, proy, cs) {
+    var a = j.activos || {}, nom = proy === 'Lineales' ? (a.tl || []) : (a.gpon || []);
+    if (!nom.length) return '';
+    var ocu = {};
+    cs.forEach(function (c) { if (c.proyecto !== proy || !ocupa(c)) return; var m = manDe(j, c.wo), q = cuadDe(j, c);
+      if (q) ocu[normN(q)] = c.wo; if (m && m.con) ocu[normN(m.con)] = c.wo; });
+    var quien = function (n) { var k = normN(String(n).split(' - ')[0]);
+      var x = (j.cuentas || []).filter(function (c) { return c.proyecto === proy && normN(c.clave) === k; })[0]; return x ? x.quien : null; };
+    return '<div class="tur"><span>👷 En turno</span>' + nom.map(function (n) {
+      var q = quien(n), wo = q ? ocu[normN(q)] : null;
+      return '<em class="' + (wo ? 'oc' : 'li') + '" title="' + esc(wo ? q + ' · ' + wo : (q || n) + ' · libre') + '">' + esc(n) + (wo ? ' · ' + esc(wo.slice(-5)) : '') + '</em>';
+    }).join('') + '</div>';
+  }
+  function abrirEditor(wo) {
+    var j = st.vivo || {}, c = (j.casos || []).filter(function (x) { return x.wo === wo; })[0]; if (!c) return;
+    var m = manDe(j, wo) || {}, proy = c.proyecto;
+    var cuads = (j.cuadrillas || []).filter(function (x) { return x.proyecto === proy; }).map(function (x) { return x.nombre; });
+    var otras = (j.cuadrillas || []).filter(function (x) { return x.proyecto !== proy; }).map(function (x) { return x.nombre; });
     var opt = function (v, t, sel) { return '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(t) + '</option>'; };
-    var listaQ = function (sel, vacio) { return opt('', vacio, !sel) + cuads.map(function (c) { return opt(c, c, c === sel); }).join('') +
-      (otrasCuads.length ? '<optgroup label="Del otro proyecto">' + otrasCuads.map(function (c) { return opt(c, c, c === sel); }).join('') + '</optgroup>' : ''); };
-    $('popb').innerHTML = '<h4>✏️ ' + (q ? esc(q) : 'Agregar cuadrilla') + ' <small style="font-weight:400;color:#64748b">· ' + proy + '</small></h4>' +
-      (q ? '' : '<label>Cuadrilla</label><select id="pq">' + listaQ('', 'Elegí…') + '</select>') +
-      '<label>Caso en el que está</label><select id="pw">' + opt('', 'Según ServiceNow', !m.wo) + casos.map(function (c) {
-        return opt(c.wo, c.wo + ' · ' + (c.ci || '') + ' (' + (EST[c.estado] || [c.estado])[0].replace(/^\S+ /, '') + ')', c.wo === (m.wo || (q ? '' : actual)));
-      }).join('') + '</select>' +
-      '<label>Trabaja junto con</label><select id="pc">' + listaQ(m.con || '', 'Nadie (sola)') + '</select>' +
-      '<label>Nota (opcional)</label><input id="pn" maxlength="200" value="' + esc(m.nota || '') + '" placeholder="Ej.: van juntas porque es un tendido largo">' +
-      '<div class="er" id="pe"></div><div class="bt">' + (q && (m.wo || m.con || m.nota) ? '<button class="p2" id="pa">Volver a automático</button>' : '<button class="p2" id="px">Cancelar</button>') + '<button class="p1" id="pg">Guardar</button></div>' +
-      '<div class="q">Lo manual vale hasta que ese caso pase a verificación o se cierre (14 h como máximo); después vuelve solo a lo que diga ServiceNow.</div>';
+    var lista = function (sel, vacio) { return opt('', vacio, !sel) + cuads.map(function (x) { return opt(x, x, x === sel); }).join('') +
+      (otras.length ? '<optgroup label="Del otro proyecto">' + otras.map(function (x) { return opt(x, x, x === sel); }).join('') + '</optgroup>' : ''); };
+    $('popb').innerHTML = '<h4>✏️ ' + esc(wo) + ' <small style="font-weight:400;color:#64748b">· ' + esc(c.ci || '') + '</small></h4>' +
+      '<label>Cuadrilla</label><select id="pq">' + lista(m.cuadrilla || '', 'Según ServiceNow' + (c.cuadrilla ? ' (' + c.cuadrilla + ')' : '')) + '</select>' +
+      '<label>Trabaja junto con</label><select id="pc">' + lista(m.con || '', 'Nadie (sola)') + '</select>' +
+      '<label>Nota (opcional)</label><input id="pn" maxlength="200" value="' + esc(m.nota || '') + '">' +
+      '<div class="er" id="pe"></div><div class="bt">' + (m.wo ? '<button class="p2" id="pa">Volver a automático</button>' : '<button class="p2" id="px">Cancelar</button>') + '<button class="p1" id="pg">Guardar</button></div>' +
+      '<div class="q">Lo manual vale hasta que el caso pase a verificación o se cierre (14 h como máximo).</div>';
     $('pop').hidden = false;
     var cerrar = function () { $('pop').hidden = true; };
-    var mandar = function (wo, con, nota) {
-      var cq = q || ($('pq') && $('pq').value);
-      if (!cq) { $('pe').textContent = 'Elegí la cuadrilla.'; return; }
+    var mandar = function (q, con, nota) {
       $('pe').textContent = 'Guardando…';
       fetch(SB + '/rest/v1/rpc/tab_cuad_guardar', {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'},
-        body: JSON.stringify({p_clave: st.edita, p_proyecto: proy, p_cuadrilla: cq, p_wo: wo, p_con: con, p_nota: nota})})
+        body: JSON.stringify({p_clave: st.edita, p_wo: wo, p_proyecto: proy, p_cuadrilla: q, p_con: con, p_nota: nota})})
         .then(function (r) { if (!r.ok) return r.json().then(function (e) { throw new Error(e.message || r.status); }); })
         .then(function () { cerrar(); pintarVivo(false); }, function (e) { $('pe').textContent = 'No se pudo guardar (' + e.message + ').'; });
     };
-    $('pg').onclick = function () { mandar($('pw').value || null, $('pc').value || null, $('pn').value.trim() || null); };
+    $('pg').onclick = function () { mandar($('pq').value || null, $('pc').value || null, $('pn').value.trim() || null); };
     if ($('pa')) $('pa').onclick = function () { mandar(null, null, null); };
     if ($('px')) $('px').onclick = cerrar;
   }
   document.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-cq]'); if (b && st.edita) { abrirEditor(b.dataset.cq, b.dataset.pr); return; }
+    var b = e.target.closest('[data-wo]'); if (b && st.edita) { abrirEditor(b.dataset.wo); return; }
     if (e.target.id === 'pop') $('pop').hidden = true;
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('pop').hidden) $('pop').hidden = true; });
@@ -810,7 +808,9 @@ svg{display:block;width:100%;height:auto}
         rs.forEach(function (c) { if (c.proyecto === p && c.vencido === true && c.ve && c.ve >= hoy0 && !(+c.prio >= 4) && !vis[c.wo]) { vis[c.wo] = 1; n++; } });
         return n;
       };
-      var h = '';
+      st.vivo = j;
+      var ds = (j.activos || {}).ds || [];
+      var h = ds.length ? '<div class="c full dsl"><span>🎧 Dispatchers en turno</span>' + ds.map(function (n) { return '<em>' + esc(n) + '</em>'; }).join('') + '</div>' : '';
       [['Lineales', '🔵', '#2563eb'], ['GPON', '🟣', '#8b5cf6']].forEach(function (pr) {
         var xs = cs.filter(function (c) { return c.proyecto === pr[0]; }), cnt = {};
         xs.forEach(function (c) { cnt[c.estado] = (cnt[c.estado] || 0) + 1; });
@@ -831,25 +831,20 @@ svg{display:block;width:100%;height:auto}
           fila('🔍 Verificación', nV, '#f1f5f9', '#475569', cnt.aceptado ? cnt.aceptado + (cnt.aceptado === 1 ? ' aceptado' : ' aceptados') : '') + '</div></div>' +
           '<div class="hoyb"><div style="background:#f1f5f9;color:#334155"><span>📥 Ingresados hoy</span><b>' + nI + '</b></div>' +
           '<div style="background:#e0f2fe;color:#075985"><span>✅ Resueltos hoy</span><b>' + nR + '</b></div>' +
-          '<div style="background:' + (nVH ? '#fee2e2;color:#991b1b' : '#f1f5f9;color:#94a3b8') + '"><span>⚠️ Vencidos hoy</span><b>' + nVH + '</b></div></div></div>';
+          '<div style="background:' + (nVH ? '#fee2e2;color:#991b1b' : '#f1f5f9;color:#94a3b8') + '"><span>⚠️ Vencidos hoy</span><b>' + nVH + '</b></div></div>' + enTurno(j, pr[0], cs) + '</div>';
       });
-      st.vivo = j;
-      var dueno = {};                          // WO -> cuadrilla (lo manual manda sobre ServiceNow)
-      cs.forEach(function (c) { dueno[c.wo] = c.cuadrilla || null; });
-      (j.manual || []).forEach(function (m) { if (m.wo && dueno.hasOwnProperty(m.wo)) dueno[m.wo] = m.cuadrilla; });
-      [['Lineales', '👷'], ['GPON', '👷']].forEach(function (pr) { h += panelCuadrillas(pr[0], cs, j, dueno, ahora); });
       [['Lineales', 'Enlace'], ['GPON', 'CTO']].forEach(function (pr) {
         var xs = cs.filter(function (c) { return c.proyecto === pr[0]; });
         if (!xs.length) return;
         xs.sort(function (a, b) { return ORDEN_EST.indexOf(a.estado) - ORDEN_EST.indexOf(b.estado) || (+a.prio || 9) - (+b.prio || 9) || (a.ab || 0) - (b.ab || 0); });
-        h += '<div class="c full"><h3>' + pr[0] + ' · casos abiertos</h3><div style="overflow-x:auto"><table class="vt"><tr><th>WO</th><th>Prioridad</th><th>' + pr[1] + '</th><th>Estado</th><th>Abierto hace</th><th>SLA</th></tr>' +
+        h += '<div class="c full"><h3>' + pr[0] + ' · casos abiertos</h3><div style="overflow-x:auto"><table class="vt"><tr><th>WO</th><th>Prioridad</th><th>' + pr[1] + '</th><th>Cuadrilla</th><th>Estado</th><th>Abierto hace</th><th>SLA</th></tr>' +
           xs.map(function (c) {
             var sla = !c.sla ? '<small>—</small>' : c.sla.vencido ? '<span class="pill" style="background:#fee2e2;color:#991b1b">vencido' + (c.vence && c.vence < ahora ? ' ' + (ddmm(c.vence) !== ddmm(new Date()) ? ddmm(c.vence) + ' ' : '') + hm(c.vence) : '') + '</span>' +
                 (c.vence && c.vence < ahora ? ' <small>hace ' + dur((ahora - c.vence) / 60000) + '</small>' : '')
               : c.sla.pausado ? '<span class="pill" style="background:#f1f5f9;color:#475569">en pausa</span>'
               : c.vence ? '<span class="pill" style="background:' + (c.vence - ahora < 36e5 ? '#fef3c7;color:#92400e' : '#dcfce7;color:#166534') + '">vence ' + (ddmm(c.vence) !== ddmm(new Date()) ? ddmm(c.vence) + ' ' : '') + hm(c.vence) + '</span> <small>en ' + dur((c.vence - ahora) / 60000) + '</small>' : '<small>—</small>';
-            return '<tr><td><b>' + esc(c.wo || '') + '</b></td><td>' + prioNom(c.prio) + '</td><td>' + esc(c.ci || '') + '</td><td>' + chip(c.estado) +
-              (c.estado === 'pausado' && c.motivo ? '<br><small>' + esc(c.motivo) + '</small>' : '') + '</td><td>' + (c.ab ? dur((ahora - c.ab) / 60000) + '<br><small>' + ddmm(c.ab) + ' ' + hm(c.ab) + '</small>' : '') + '</td><td>' + sla + '</td></tr>';
+            return '<tr><td><b>' + esc(c.wo || '') + '</b></td><td>' + prioNom(c.prio) + '</td><td>' + esc(c.ci || '') + '</td><td>' + celdaCuad(j, c) + '</td><td>' + chip(c.estado) +
+              (c.estado === 'pausado' && c.motivo ? '<br><small>' + esc(c.motivo) + (/bofo/i.test(c.motivo) ? ' · <b style="color:#166534">cuadrilla en sitio</b>' : '') + '</small>' : '') + '</td><td>' + (c.ab ? dur((ahora - c.ab) / 60000) + '<br><small>' + ddmm(c.ab) + ' ' + hm(c.ab) + '</small>' : '') + '</td><td>' + sla + '</td></tr>';
           }).join('') + '</table></div></div>';
       });
       [['Lineales', 'Enlace'], ['GPON', 'CTO']].forEach(function (pr) {
