@@ -109,8 +109,8 @@ body.fiesta .c,body.fiesta .k{border-top-left-radius:0;border-top-right-radius:0
 body.fiesta #act{opacity:.9}
 /* arbolito para decorar (solo en navidad y si sobra lugar a la derecha) */
 #arbol{display:none}
-@media (min-width:1560px){body.navidad #arbol{display:block}}
-#arbol{position:fixed;right:22px;top:110px;width:220px;z-index:3;background:rgba(255,255,255,.95);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:10px 12px 12px;font-size:12px;text-align:center}
+body.navidad #arbol{display:block}
+#arbol{position:fixed;right:16px;bottom:16px;width:220px;z-index:6;background:rgba(255,255,255,.95);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:10px 12px 12px;font-size:12px;text-align:center}
 #arbol h4{margin:2px 0 4px;font-size:13.5px}#arbol p{margin:0 0 6px;color:var(--mu);font-size:11.5px}
 #arbol svg{display:block;width:196px;height:230px;cursor:copy;touch-action:manipulation}
 #arbol .pal{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;margin-top:6px}
@@ -118,6 +118,12 @@ body.fiesta #act{opacity:.9}
 #arbol .pal button.on{border-color:#16a34a;background:#dcfce7}
 #arbol .lim{margin-top:8px;border:0;background:none;color:var(--mu);font-size:11.5px;cursor:pointer;text-decoration:underline}
 #arbol .cnt{color:#166534;font-weight:600}
+#arbol .cer{position:absolute;top:6px;right:8px;border:0;background:none;font-size:16px;color:#64748b;cursor:pointer}
+#arbol.min{width:auto;padding:0;background:none;box-shadow:none}
+#arbol.min .bur{display:grid}
+.bur{display:none;width:58px;height:58px;border-radius:50%;border:0;background:#15803d;box-shadow:0 6px 18px rgba(0,0,0,.35);font-size:30px;place-items:center;cursor:pointer;animation:bota 2.6s infinite}
+.bur small{position:absolute;top:-4px;right:-4px;background:#dc2626;color:#fff;border-radius:999px;font:700 11px/1 sans-serif;padding:3px 6px}
+@keyframes bota{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 </style></head><body>
 <div id="login" hidden><h2>📊 Tablero Mobisond</h2><p>Escribí la contraseña del tablero.</p>
 <input id="pass" type="password" autocomplete="current-password"><button id="entrar">Entrar</button><div class="err" id="err"></div></div>
@@ -1087,7 +1093,10 @@ body.fiesta #act{opacity:.9}
     var AD = ['🔴', '🟡', '🔵', '🎀', '🔔', '🍬', '⭐', '❄️'], sel = '🔴', K = 'tab_arbol';
     var lista = []; try { lista = JSON.parse(localStorage.getItem(K) || '[]') || []; } catch (e) { lista = []; }
     var guardar = function () { try { localStorage.setItem(K, JSON.stringify(lista.slice(-120))); } catch (e) {} };
-    var compartido = false;
+    var compartido = false, KM = 'tab_arbol_min', min = null;
+    try { min = localStorage.getItem(KM); } catch (e) {}
+    min = min === null ? window.innerWidth < 1560 : min === '1';
+    var setMin = function (v) { min = v; try { localStorage.setItem(KM, v ? '1' : '0'); } catch (e) {} pintar(); };
     var rpcA = function (fn, args) {
       return fetch(SB + '/rest/v1/rpc/' + fn, {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'}, body: JSON.stringify(args)})
         .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.message || r.status); return j; }); });
@@ -1110,12 +1119,16 @@ body.fiesta #act{opacity:.9}
       var tri = PISOS.map(function (q) { return '<polygon points="' + q[0] + ',' + q[1] + ' ' + (q[0] - q[2]) + ',' + q[3] + ' ' + (q[0] + q[2]) + ',' + q[3] + '" fill="#15803d" stroke="#14532d" stroke-width="2" stroke-linejoin="round"/>'; }).join('');
       var ads = lista.map(function (a) { return '<text x="' + a[0] + '" y="' + a[1] + '" font-size="15" text-anchor="middle" dominant-baseline="central">' + a[2] + '</text>'; }).join('');
       var estrella = lista.some(function (a) { return a[3]; }) ? '<text x="100" y="22" font-size="26" text-anchor="middle" dominant-baseline="central">⭐</text>' : '';
-      $('arbol').innerHTML = '<h4>🎄 Decorá el arbolito</h4><p>Elegí un adorno y tocá el árbol</p>' +
+      $('arbol').className = min ? 'min' : '';
+      if (min) { $('arbol').innerHTML = '<button class="bur" type="button" id="arbabrir" title="Decorá el arbolito" style="position:relative">🎄' + (lista.length ? '<small>' + lista.length + '</small>' : '') + '</button>';
+        $('arbabrir').onclick = function () { setMin(false); }; return; }
+      $('arbol').innerHTML = '<button class="cer" type="button" id="arbcer" title="Achicar">✕</button><h4>🎄 Decorá el arbolito</h4><p>Elegí un adorno y tocá el árbol</p>' +
         '<svg id="arbsvg" viewBox="0 0 200 230" aria-label="Arbolito de navidad">' +
         '<rect x="88" y="190" width="24" height="26" rx="3" fill="#92400e"/>' + tri + ads + estrella + '</svg>' +
         '<div class="pal">' + AD.map(function (a) { return '<button type="button" data-ad="' + a + '" class="' + (a === sel ? 'on' : '') + '" title="' + (a === '⭐' ? 'La estrella va en la punta' : 'Adorno') + '">' + a + '</button>'; }).join('') + '</div>' +
         '<div style="margin-top:6px"><span class="cnt">' + lista.length + '</span> adornos</div>' +
         (lista.length && (!compartido || st.edita) ? '<button class="lim" type="button" id="arblim">Sacar todos</button>' : '');
+      $('arbcer').onclick = function () { setMin(true); };
       $('arbsvg').onclick = function (ev) {
         var r = this.getBoundingClientRect(), x = (ev.clientX - r.left) * 200 / r.width, y = (ev.clientY - r.top) * 230 / r.height;
         if (sel === '⭐') { if (y < 60 && Math.abs(x - 100) < 30) { lista = lista.filter(function (a) { return !a[3]; }); poner([100, 22, '⭐', 1]); } return; }
