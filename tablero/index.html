@@ -1193,7 +1193,7 @@ body.navidad #arbol{display:block}
         document.body.classList.toggle('vigilado', !!n);
       }, function () {});
   }
-  setInterval(presencia, 30000);
+  setInterval(presencia, 20000);
   document.addEventListener('mousemove', function (e) {      // las pupilas siguen al mouse
     if ($('ojos').hidden) return;
     document.querySelectorAll('#ojos .ojo').forEach(function (o) {
@@ -1202,9 +1202,16 @@ body.navidad #arbol{display:block}
       o.querySelector('.pupila').setAttribute('transform', 'translate(' + (dx / d * k).toFixed(1) + ' ' + (dy / d * k).toFixed(1) + ')');
     });
   });
-  document.addEventListener('visibilitychange', presencia);
+  // al cerrar, minimizar o cambiar de pestaña: se borra al toque (si no, tarda un minuto y medio en irse)
+  function salirPresencia() {
+    if (!st.pass) return;
+    try { fetch(SB + '/rest/v1/rpc/tab_presencia_salir', {method: 'POST', keepalive: true, headers: {apikey: KEY, 'Content-Type': 'application/json'},
+      body: JSON.stringify({p_id: PID})}); } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') presencia(); else salirPresencia(); });
+  window.addEventListener('pagehide', salirPresencia);
   $('salir').onclick = function () {                 // cerrar sesión: se olvida la clave en esta compu
-    lsSet('tab_pass', null); clearTimeout(st.vivoT); st.pass = null; st.edita = null; st.datos = null; $('ojos').hidden = true; document.body.classList.remove('vigilado');
+    salirPresencia(); lsSet('tab_pass', null); clearTimeout(st.vivoT); st.pass = null; st.edita = null; st.datos = null; $('ojos').hidden = true; document.body.classList.remove('vigilado');
     if ($('pop')) $('pop').hidden = true;
     $('app').hidden = true; $('login').hidden = false; $('pass').value = ''; $('err').textContent = ''; $('pass').focus();
   };
