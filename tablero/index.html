@@ -96,9 +96,21 @@ body.primavera .top{background:linear-gradient(135deg,#1e3a5f 0%,#2f855a 60%,#d6
 .copos i{position:absolute;top:-12px;color:#fff;opacity:.75;font-style:normal;font-size:11px;animation:cae linear infinite;pointer-events:none}
 @keyframes cae{to{transform:translateY(130px) translateX(12px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.luces i,.copos i{animation:none}.copos{display:none}}
+/* fondo de época: color + dibujitos repetidos (los pone el script), borde de las tarjetas y nieve en toda la página */
+body.fiesta{background-color:var(--fbg);background-attachment:fixed}
+body.fiesta .wrap{position:relative;z-index:1;gap:22px}
+body.fiesta .c{position:relative}body.fiesta .c:after{content:var(--fadorno);position:absolute;top:-14px;right:14px;font-size:24px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));transform:rotate(12deg)}
+body.fiesta .c,body.fiesta .k{border-top:5px solid transparent;border-image:var(--fborde) 1;border-image-slice:1;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+body.fiesta .c,body.fiesta .k{border-top-left-radius:0;border-top-right-radius:0}
+.nieve{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.nieve i{position:absolute;top:-20px;color:#fff;font-style:normal;opacity:.8;animation:caeP linear infinite;text-shadow:0 0 4px rgba(255,255,255,.6)}
+@keyframes caeP{to{transform:translateY(105vh) translateX(30px) rotate(200deg)}}
+@media (prefers-reduced-motion:reduce){.nieve{display:none}}
+body.fiesta #act{opacity:.9}
 </style></head><body>
 <div id="login" hidden><h2>📊 Tablero Mobisond</h2><p>Escribí la contraseña del tablero.</p>
 <input id="pass" type="password" autocomplete="current-password"><button id="entrar">Entrar</button><div class="err" id="err"></div></div>
+<div class="nieve" id="nieve"></div>
 <div id="pop" hidden><div class="box" id="popb"></div></div>
 <div id="app" hidden>
 <div class="top"><div class="fest copos" id="copos"></div><div class="fest luces" id="luces"></div><div class="r1"><div><h1>📊 Tablero Mobisond · ATC<span class="feliz">✨ Felices fiestas</span></h1><small id="act"></small></div>
@@ -1024,6 +1036,28 @@ body.primavera .top{background:linear-gradient(135deg,#1e3a5f 0%,#2f855a 60%,#d6
     var t = TEMAS.filter(function (t) { var a = t[1] * 100 + t[2], b = t[3] * 100 + t[4]; return a <= b ? n >= a && n <= b : n >= a || n <= b; })[0];
     if (!t) return;
     document.body.classList.add(t[0]);
+    // fondo: color, dibujitos y borde de las tarjetas según la época
+    var F = {navidad: ['#0f3b2e', ['❄', '🎄', '⭐', '🎁', '❄', '🔔'], 'repeating-linear-gradient(90deg,#dc2626 0 14px,#fff 14px 28px,#16a34a 28px 42px,#fff 42px 56px)'],
+             pascua: ['#efe7fb', ['🥚', '🐣', '🌷', '🐰', '🥚', '🌼'], 'repeating-linear-gradient(90deg,#f9a8d4 0 16px,#c4b5fd 16px 32px,#99f6e4 32px 48px,#fde68a 48px 64px)'],
+             patria: ['#cfe6f7', ['☀️', '🇦🇷', '⭐', '☀️', '🇦🇷', '💙'], 'repeating-linear-gradient(90deg,#74acdf 0 20px,#fff 20px 40px)'],
+             primavera: ['#eaf7e6', ['🌸', '🌼', '🌷', '🦋', '🌻', '🌿'], 'repeating-linear-gradient(90deg,#f472b6 0 14px,#facc15 14px 28px,#4ade80 28px 42px)']}[t[0]];
+    if (F) {
+      var sv = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240">' + F[1].map(function (e, q) {
+        return '<text x="' + [20, 140, 80, 200, 30, 150][q] + '" y="' + [40, 60, 120, 140, 200, 220][q] + '" font-size="' + [26, 20, 30, 22, 18, 26][q] + '" opacity="' + (t[0] === 'navidad' ? '.45' : '.55') + '" transform="rotate(' + [-15, 10, -5, 20, 12, -10][q] + ' ' + [20, 140, 80, 200, 30, 150][q] + ' ' + [40, 60, 120, 140, 200, 220][q] + ')">' + e + '</text>'; }).join('') + '</svg>';
+      document.body.classList.add('fiesta');
+      document.body.style.setProperty('--fbg', F[0]);
+      document.body.style.setProperty('--fborde', F[2]);
+      document.body.style.setProperty('--fadorno', '"' + {navidad: '🎀', pascua: '🥚', patria: '☀️', primavera: '🌸'}[t[0]] + '"');
+      var capa = {navidad: 'radial-gradient(rgba(255,255,255,.55) 1.4px,transparent 2px) 0 0/34px 34px,radial-gradient(rgba(255,255,255,.35) 1px,transparent 1.6px) 17px 17px/34px 34px,linear-gradient(160deg,#0b3d2c 0%,#14532d 45%,#7f1d1d 100%)',
+                  pascua: 'radial-gradient(rgba(255,255,255,.7) 2px,transparent 2.5px) 0 0/40px 40px,linear-gradient(160deg,#ede9fe 0%,#fce7f3 50%,#ccfbf1 100%)',
+                  patria: 'linear-gradient(180deg,#74acdf 0 33%,#ffffff 33% 66%,#74acdf 66% 100%)',
+                  primavera: 'radial-gradient(rgba(255,255,255,.7) 2px,transparent 2.5px) 0 0/40px 40px,linear-gradient(160deg,#dcfce7 0%,#fef9c3 50%,#fce7f3 100%)'}[t[0]];
+      document.body.style.background = 'url("data:image/svg+xml,' + encodeURIComponent(sv) + '") 0 0/240px 240px,' + capa;
+      document.body.style.backgroundAttachment = 'fixed';
+      if (t[0] === 'navidad') { var nv = '';
+        for (var z = 0; z < 40; z++) nv += '<i style="left:' + ((z * 53) % 100) + '%;font-size:' + (10 + (z % 5) * 4) + 'px;animation-duration:' + (9 + (z % 7) * 2.3) + 's;animation-delay:-' + ((z * 2.1) % 16).toFixed(1) + 's">❄</i>';
+        $('nieve').innerHTML = nv; }
+    }
     document.documentElement.style.setProperty('--fest-emoji', '"' + t[5] + ' "');
     document.querySelector('.feliz').textContent = t[6];
     if (t[0] !== 'navidad') return;
