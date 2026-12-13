@@ -1187,11 +1187,13 @@ body.navidad #arbol{display:block}
   })();
   function listaOjos() {
     var q = st.quienes || [], ahora = Date.now();
+    var hoyD = new Date().toDateString(), ayD = new Date(Date.now() - 864e5).toDateString();
     var hm = function (t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
+    var dia = function (t) { var d = new Date(t), k = d.toDateString(); return k === hoyD ? '' : k === ayD ? 'ayer ' : d.getDate() + '/' + (d.getMonth() + 1) + ' '; };
     var hs = (st.historial || []).map(function (x) {
       var d = String(x.disp || 'Dispositivo desconocido'), min = Math.max(1, Math.round((x.hasta - x.desde) / 60000));
       return '<div class="hh"><i class="' + (x.ahora ? 'vivo' : '') + '">👁</i><span>' + (x.nombre ? '<b>' + esc(x.nombre) + '</b><small class="dd">' + esc(d) + '</small>' : esc(d)) +
-        '<small>' + hm(x.desde) + ' – ' + (x.ahora ? 'ahora' : hm(x.hasta)) + ' · ' + dur(min) + '</small></span></div>';
+        '<small>' + dia(x.desde) + hm(x.desde) + ' – ' + (x.ahora ? 'ahora' : hm(x.hasta)) + ' · ' + dur(min) + '</small></span></div>';
     }).join('');
     $('ojpop').innerHTML = (q.length ? '<h5>Mirando ahora</h5>' : '') + (q.length ? q.map(function (x) {
       var d = String(x.disp || 'Dispositivo desconocido'), ic = /Celular/.test(d) ? '📱' : /Tablet/.test(d) ? '📲' : '💻';
@@ -1199,7 +1201,7 @@ body.navidad #arbol{display:block}
         '<small>' + esc(d) + '</small></span><button class="ojb" type="button" data-ojg="' + esc(x.id) + '" title="Guardar">✔</button></div>';
       return '<div><i>' + ic + '</i><span>' + (x.nombre ? '<b>' + esc(x.nombre) + '</b><small class="dd">' + esc(d) + '</small>' : esc(d)) +
         '<small>desde hace ' + dur((ahora - x.desde) / 60000) + '</small></span><button class="ojb" type="button" data-ojn="' + esc(x.id) + '" title="Ponerle nombre">✏️</button></div>';
-    }).join('') : '') + '<h5 class="hoy">👀 Hoy</h5>' + (hs || '<div class="hh"><span>Nadie miró el tablero hoy.</span></div>');
+    }).join('') : '') + '<h5 class="hoy">👀 Últimas 10</h5>' + (hs || '<div class="hh"><span>Todavía nadie miró el tablero.</span></div>');
   }
   document.addEventListener('click', function (e) {
     if (e.target.closest('#ojos')) { st.nombrando = null; listaOjos(); $('ojpop').hidden = !$('ojpop').hidden; return; }
@@ -1222,7 +1224,7 @@ body.navidad #arbol{display:block}
       .then(function (j) {
         var n = st.edita && j && j.lectura ? +j.lectura : 0;
         $('ojos').hidden = !st.edita; $('ojos').classList.toggle('quieto', !n);
-        $('ojos').title = n ? 'Alguien está mirando el tablero con la clave de solo lectura' : 'Quién miró el tablero hoy';
+        $('ojos').title = n ? 'Alguien está mirando el tablero con la clave de solo lectura' : 'Quién miró el tablero';
         $('ojosn').textContent = n > 1 ? n : ''; $('ojosn').className = n > 1 ? 'n' : '';
         st.quienes = (j && j.quienes) || []; st.historial = (j && j.historial) || [];
         if (!$('ojpop').hidden && !st.nombrando) listaOjos();
