@@ -63,6 +63,7 @@ svg{display:block;width:100%;height:auto}
 .tf{display:grid;grid-template-columns:10px 1fr auto auto;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #eef2f6;font-size:13px}.tf:first-of-type{border-top:0}.tf i{width:9px;height:9px;border-radius:50%}.tf i.oc{background:#16a34a}.tf i.li{background:#cbd5e1}.tf i.ds{background:#0ea5e9}.tf b{font-size:12.5px}.tf small{color:#166534;font-size:11.5px;font-weight:600}.tf small.lb{color:#94a3b8;font-weight:500}
 .tf b.twc{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}.tf b.twc em{font-style:normal;font-weight:400;font-size:11px;color:var(--mu)}
 .tf u{text-decoration:none;color:#94a3b8;font-size:11.5px;margin-left:4px;font-variant-numeric:tabular-nums}
+.tguar{margin-top:8px;padding:8px 10px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12.5px}.tguar span{color:#b91c1c;font-weight:700;margin-right:2px}.tguar em{font-style:normal;background:#fff;border:1px solid #fecaca;border-radius:999px;padding:2px 9px;color:#7f1d1d;font-weight:600}.tguar small{color:#b91c1c;font-weight:500}
 .tdes{margin-top:8px;padding-top:7px;border-top:1px dashed #dbe3ec;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12px}.tdes span{color:var(--mu);font-weight:600;margin-right:2px}.tdes em{font-style:normal;background:#fff;border:1px solid #e2e8f0;border-radius:999px;padding:1px 8px;color:#334155}.tdes small{color:#94a3b8}
 .cqt{font-weight:600;font-size:12.5px;color:#166534}
 .tur{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:12.5px}.tur span{color:var(--mu);font-weight:600;margin-right:2px}
@@ -83,7 +84,8 @@ svg{display:block;width:100%;height:auto}
 #ojos{cursor:pointer}.ojos b:empty{display:none}.ojos{padding:4px 8px 4px 6px}
 .ojos b.n{background:#dc2626;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;margin-left:2px;text-shadow:none}
 .ojpop{position:fixed;top:62px;right:20px;z-index:30;width:320px;background:#1c0505;color:#fecaca;border:1px solid #7f1d1d;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.5),0 0 18px rgba(220,38,38,.45);padding:12px 14px;font-size:13px}
-.ojpop[hidden]{display:none}.ojpop h5{margin:0 0 8px;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#fca5a5}
+.ojpop[hidden]{display:none}.ojpop{max-height:70vh;overflow:auto}.ojpop h5.hoy{margin-top:12px}.ojpop .hh i{font-size:16px;opacity:.55}.ojpop .hh i.vivo{opacity:1;filter:drop-shadow(0 0 4px #ef4444)}.ojpop .hh span{font-size:12.5px}
+.ojos.quieto{background:rgba(255,255,255,.14);box-shadow:none;animation:none;padding:3px 6px}.ojos.quieto .ojo{width:22px;height:22px;filter:grayscale(1) brightness(1.4);opacity:.8}.ojos.quieto .ojo .parpado{animation-duration:9s}.ojpop h5{margin:0 0 8px;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#fca5a5}
 .ojpop div{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid rgba(127,29,29,.6)}.ojpop div:first-of-type{border-top:0}
 .ojpop i{font-style:normal;font-size:20px}.ojpop span{flex:1;min-width:0}.ojpop b{color:#fff;font-size:14px}.ojpop small.dd{color:#fca5a5}
 .ojb{border:0;background:rgba(255,255,255,.08);border-radius:8px;width:30px;height:30px;cursor:pointer;color:#fecaca;font-size:13px;flex:none}.ojb:hover{background:rgba(255,255,255,.18)}
@@ -825,8 +827,8 @@ body.navidad #arbol{display:block}
   }
   // cuadro "En turno ahora": dispatchers y cuadrillas de la planilla; cada cuadrilla con el caso en el que está (o libre)
   // horarios de hoy, de las tablas "Semana …" de la planilla: {clave normalizada: {txt: '07 a 15', ini: 7}}
-  function horariosHoy(j) {
-    var ss = (j.activos || {}).semanas || [], hoy = new Date(), out = {};
+  function horariosHoy(j, dia) {
+    var ss = (j.activos || {}).semanas || [], hoy = dia || new Date(), out = {};
     var nom = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'][hoy.getDay()];
     // la planilla reusa las tablas y no siempre actualiza el título ("Semana 9/11 al 15/11" sigue siendo la de los
     // dispatchers): se toman todas las tablas, cada una con la columna de hoy según sus propios días
@@ -854,6 +856,18 @@ body.navidad #arbol{display:block}
         .map(function (k) { return hor[k]; }).sort(function (x, y) { return x.ini - y.ini; });
       return xs.length ? '<div class="tdes"><span>⏳ Entran después</span>' + xs.map(function (h) { return '<em>' + esc(String(h.nombre).split(' - ')[0]) + ' <small>' + hTxt(h) + '</small></em>'; }).join('') + '</div>' : '';
     };
+    // guardia de GPON fuera de horario (19 a 7), igual que /activos: de lunes a viernes los de GPON que ese día
+    // terminan a las 19; sábado y domingo los de GPON que trabajan ese día. De madrugada vale el día anterior.
+    var guardia = function () {
+      var ahora = new Date(), hr = ahora.getHours(); if (hr >= 7 && hr < 19) return '';
+      var d = new Date(ahora); if (hr < 7) d.setDate(d.getDate() - 1);
+      var finde = d.getDay() === 0 || d.getDay() === 6, hd = horariosHoy(j, d);
+      var gp = {}; (j.cuentas || []).forEach(function (c) { if (c.proyecto === 'GPON') gp[normN(c.clave)] = 1; });
+      var xs = Object.keys(hd).filter(function (k) { var h = hd[k]; return gp[k] && h.ini !== null && (finde || h.fin === 19); })
+        .map(function (k) { return hd[k]; });
+      return '<div class="tguar"><span>🚨 De guardia</span>' + (xs.length ? xs.map(function (h) {
+        return '<em>' + esc(String(h.nombre)) + ' <small>' + hTxt(h) + '</small></em>'; }).join('') : '<em>nadie en la planilla</em>') + '</div>';
+    };
     var hDe = function (n) { return hTxt(hor[normN(String(n).split(' - ')[0])]); };
     var col = function (proy, nom) {
       var ocu = {};
@@ -869,7 +883,7 @@ body.navidad #arbol{display:block}
           var c = f.c, en = c ? (c.estado === 'pausado' ? 'en sitio' : c.estado === 'camino' ? 'en camino' : 'en curso') : '';
           return '<div class="tf"><i class="' + (c ? 'oc' : 'li') + '"></i><span>' + esc(f.n) + ' <u>' + hDe(f.n) + '</u></span>' +
             (c ? '<b class="twc">' + esc(c.wo) + (c.cs ? '<em>' + esc(c.cs) + '</em>' : '') + '</b><small>' + en + '</small>' : '<small class="lb">libre</small>') + '</div>';
-        }).join('') : '<div class="vacio">Nadie en turno.</div>') + despues(proy) + '</div>';
+        }).join('') : '<div class="vacio">Nadie en turno.</div>') + (proy === 'GPON' ? guardia() : '') + despues(proy) + '</div>';
     };
     var ds = a.ds || [];
     if (!ds.length && !(a.tl || []).length && !(a.gpon || []).length) return '';
@@ -1173,13 +1187,19 @@ body.navidad #arbol{display:block}
   })();
   function listaOjos() {
     var q = st.quienes || [], ahora = Date.now();
-    $('ojpop').innerHTML = '<h5>Mirando ahora</h5>' + (q.length ? q.map(function (x) {
+    var hm = function (t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
+    var hs = (st.historial || []).map(function (x) {
+      var d = String(x.disp || 'Dispositivo desconocido'), min = Math.max(1, Math.round((x.hasta - x.desde) / 60000));
+      return '<div class="hh"><i class="' + (x.ahora ? 'vivo' : '') + '">👁</i><span>' + (x.nombre ? '<b>' + esc(x.nombre) + '</b><small class="dd">' + esc(d) + '</small>' : esc(d)) +
+        '<small>' + hm(x.desde) + ' – ' + (x.ahora ? 'ahora' : hm(x.hasta)) + ' · ' + dur(min) + '</small></span></div>';
+    }).join('');
+    $('ojpop').innerHTML = (q.length ? '<h5>Mirando ahora</h5>' : '') + (q.length ? q.map(function (x) {
       var d = String(x.disp || 'Dispositivo desconocido'), ic = /Celular/.test(d) ? '📱' : /Tablet/.test(d) ? '📲' : '💻';
       if (st.nombrando === x.id) return '<div><i>' + ic + '</i><span class="nom"><input id="ojnom" maxlength="60" placeholder="Ej.: Jefe · PC oficina" value="' + esc(x.nombre || '') + '">' +
         '<small>' + esc(d) + '</small></span><button class="ojb" type="button" data-ojg="' + esc(x.id) + '" title="Guardar">✔</button></div>';
       return '<div><i>' + ic + '</i><span>' + (x.nombre ? '<b>' + esc(x.nombre) + '</b><small class="dd">' + esc(d) + '</small>' : esc(d)) +
         '<small>desde hace ' + dur((ahora - x.desde) / 60000) + '</small></span><button class="ojb" type="button" data-ojn="' + esc(x.id) + '" title="Ponerle nombre">✏️</button></div>';
-    }).join('') : '<div>Nadie</div>');
+    }).join('') : '') + '<h5 class="hoy">👀 Hoy</h5>' + (hs || '<div class="hh"><span>Nadie miró el tablero hoy.</span></div>');
   }
   document.addEventListener('click', function (e) {
     if (e.target.closest('#ojos')) { st.nombrando = null; listaOjos(); $('ojpop').hidden = !$('ojpop').hidden; return; }
@@ -1201,9 +1221,11 @@ body.navidad #arbol{display:block}
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         var n = st.edita && j && j.lectura ? +j.lectura : 0;
-        $('ojos').hidden = !n; $('ojosn').textContent = n > 1 ? n : ''; $('ojosn').className = n > 1 ? 'n' : '';
-        st.quienes = (j && j.quienes) || [];
-        if (!n) $('ojpop').hidden = true; else if (!$('ojpop').hidden && !st.nombrando) listaOjos();
+        $('ojos').hidden = !st.edita; $('ojos').classList.toggle('quieto', !n);
+        $('ojos').title = n ? 'Alguien está mirando el tablero con la clave de solo lectura' : 'Quién miró el tablero hoy';
+        $('ojosn').textContent = n > 1 ? n : ''; $('ojosn').className = n > 1 ? 'n' : '';
+        st.quienes = (j && j.quienes) || []; st.historial = (j && j.historial) || [];
+        if (!$('ojpop').hidden && !st.nombrando) listaOjos();
         document.body.classList.toggle('vigilado', !!n);
       }, function () {});
   }
