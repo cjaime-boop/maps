@@ -950,8 +950,10 @@ body.navidad #arbol{display:block}
         var ven = xs.filter(function (c) { return c.sla && c.sla.vencido; }).length;
         // lo que importa: en curso (con los que van en camino) y pausados; el total queda chico
         var nC = (cnt.curso || 0) + (cnt.camino || 0), nV = (cnt.verif || 0) + (cnt.aceptado || 0);
+        var nBaja = xs.filter(function (c) { return c.estado === 'sin' && (String(c.prio) === '4' || String(c.prio) === '5'); }).length;   // P4/P5
         var caja = function (t, n, bg, fg, sub) { return '<div class="' + (n ? '' : 'cero') + '" style="background:' + bg + ';color:' + fg + '"><small>' + t + '</small><b>' + n + '</b><i>' + (sub || '&nbsp;') + '</i></div>'; };
-        var fila = function (t, n, bg, fg, sub) { return '<div class="' + (n ? '' : 'cero') + '" style="background:' + bg + ';color:' + fg + '"><span>' + t + (sub ? ' <small style="font-weight:400">· ' + sub + '</small>' : '') + '</span><b>' + n + '</b></div>'; };
+        var fila = function (t, n, bg, fg, sub, abajo) { return '<div class="' + (n ? '' : 'cero') + '" style="background:' + bg + ';color:' + fg + '"><span>' + t +
+          (sub ? (abajo ? '<small style="display:block;font-weight:400;font-size:11.5px;margin-top:1px;opacity:.85">' + sub + '</small>' : ' <small style="font-weight:400">· ' + sub + '</small>') : '') + '</span><b>' + n + '</b></div>'; };
         var nR = rs.filter(function (c) { return c.proyecto === pr[0]; }).length, nVH = vencHoy(pr[0]);
         // ingresados hoy: los abiertos que entraron hoy + los que entraron hoy y ya se resolvieron (sin repetir)
         var visI = {}, nI = 0;
@@ -960,7 +962,7 @@ body.navidad #arbol{display:block}
         var motTxt = Object.keys(mot).sort(function (a, b) { return mot[b] - mot[a]; }).map(function (m) { return mot[m] + ' ' + esc(m); }).join(' · ');
         h += '<div class="c vp"><h3>' + pr[1] + ' ' + pr[0] + ' <span style="font-weight:400;font-size:13px;color:#64748b">· ' + xs.length + (xs.length === 1 ? ' abierto' : ' abiertos') + '</span></h3>' +
           '<div class="lay"><div class="hero' + (nC ? '' : ' cero') + '"' + (nC ? '' : ' style="opacity:.55"') + '><small>▶️ En curso</small><b>' + nC + '</b><i>' + (cnt.camino ? cnt.camino + ' en camino' : '&nbsp;') + '</i></div>' +
-          '<div class="lst">' + fila('⏳ Sin atender', cnt.sin || 0, '#fee2e2', '#991b1b') + fila('⏸️ Pausados', cnt.pausado || 0, '#fef3c7', '#92400e') +
+          '<div class="lst">' + fila('⏳ Sin atender', cnt.sin || 0, '#fee2e2', '#991b1b', nBaja ? nBaja + ' de prioridad baja' : '', true) + fila('⏸️ Pausados', cnt.pausado || 0, '#fef3c7', '#92400e') +
           fila('🔍 Verificación', nV, '#f1f5f9', '#475569', cnt.aceptado ? cnt.aceptado + (cnt.aceptado === 1 ? ' aceptado' : ' aceptados') : '') + '</div></div>' +
           '<div class="hoyb"><div style="background:#f1f5f9;color:#334155"><span>📥 Ingresados hoy</span><b>' + nI + '</b></div>' +
           '<div style="background:#e0f2fe;color:#075985"><span>✅ Resueltos hoy</span><b>' + nR + '</b></div>' +
