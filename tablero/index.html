@@ -962,7 +962,7 @@ body.navidad #arbol{display:block}
         var motTxt = Object.keys(mot).sort(function (a, b) { return mot[b] - mot[a]; }).map(function (m) { return mot[m] + ' ' + esc(m); }).join(' · ');
         h += '<div class="c vp"><h3>' + pr[1] + ' ' + pr[0] + ' <span style="font-weight:400;font-size:13px;color:#64748b">· ' + xs.length + (xs.length === 1 ? ' abierto' : ' abiertos') + '</span></h3>' +
           '<div class="lay"><div class="hero' + (nC ? '' : ' cero') + '"' + (nC ? '' : ' style="opacity:.55"') + '><small>▶️ En curso</small><b>' + nC + '</b><i>' + (cnt.camino ? cnt.camino + ' en camino' : '&nbsp;') + '</i></div>' +
-          '<div class="lst">' + fila('⏳ Sin atender', cnt.sin || 0, '#fee2e2', '#991b1b', nBaja ? nBaja + ' de prioridad baja' : '', true) + fila('⏸️ Pausados', cnt.pausado || 0, '#fef3c7', '#92400e') +
+          '<div class="lst">' + fila('⏳ Sin atender', cnt.sin || 0, '#fee2e2', '#991b1b', nBaja ? nBaja + ' prioridad baja' : '', true) + fila('⏸️ Pausados', cnt.pausado || 0, '#fef3c7', '#92400e') +
           fila('🔍 Verificación', nV, '#f1f5f9', '#475569', cnt.aceptado ? cnt.aceptado + (cnt.aceptado === 1 ? ' aceptado' : ' aceptados') : '') + '</div></div>' +
           '<div class="hoyb"><div style="background:#f1f5f9;color:#334155"><span>📥 Ingresados hoy</span><b>' + nI + '</b></div>' +
           '<div style="background:#e0f2fe;color:#075985"><span>✅ Resueltos hoy</span><b>' + nR + '</b></div>' +
@@ -1195,7 +1195,7 @@ body.navidad #arbol{display:block}
     var hs = (st.historial || []).map(function (x) {
       var d = String(x.disp || 'Dispositivo desconocido'), min = Math.max(1, Math.round((x.hasta - x.desde) / 60000));
       return '<div class="hh"><i class="' + (x.ahora ? 'vivo' : '') + '">👁</i><span>' + (x.nombre ? '<b>' + esc(x.nombre) + '</b><small class="dd">' + esc(d) + '</small>' : esc(d)) +
-        '<small>' + dia(x.desde) + hm(x.desde) + ' – ' + (x.ahora ? 'ahora' : hm(x.hasta)) + ' · ' + dur(min) + '</small></span></div>';
+        '<small>' + dia(x.desde) + hm(x.desde) + ' – ' + (x.ahora ? 'ahora' : hm(x.hasta)) + '</small></span></div>';
     }).join('');
     $('ojpop').innerHTML = (q.length ? '<h5>Mirando ahora</h5>' : '') + (q.length ? q.map(function (x) {
       var d = String(x.disp || 'Dispositivo desconocido'), ic = /Celular/.test(d) ? '📱' : /Tablet/.test(d) ? '📲' : '💻';
