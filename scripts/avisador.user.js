@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Mobisond · Avisador
 // @namespace    mobisond
-// @version      3.83
+// @version      3.84
 // @description  Avisa los casos nuevos (celular, campana y grupo de Telegram), los Lineales sin notas hace 25 min, los SLA y los aceptados; comandos del bot (/status, /bandeja, /autoasignar…); dispenser de la semana, racha sin vencidos y mensajes en casos pausados.
 // @match        https://*.service-now.com/*
 // @grant        GM_xmlhttpRequest
@@ -1821,10 +1821,12 @@
     if (ahora - autoAsigT > AUTOASIG_MS) {
       sbRpc('bot_autoasignar', {p_on: null, p_quien: null}).then(function (e) { autoAsig = e; autoAsigT = Date.now(); }, function () {});
     }
-    var q = 'active=true^opened_at>javascript:gs.minutesAgoStart(15)^assignment_group.nameSTARTSWITH' + GRUPOS.lineales +
-            '^ORassignment_group.nameSTARTSWITH' + GRUPOS.gpon;
-    api('wm_task', q, 'sys_id,number,parent,priority,cmdb_ci,short_description,opened_at,state,assigned_to,assignment_group').then(function (rs) {
-      // SIN ASIGNAR: sigue en Pending Dispatch, sin nadie asignado, 7 min (o más) después de entrar -> avisa una vez
+    var grupos = '^assignment_group.nameSTARTSWITH' + GRUPOS.lineales + '^ORassignment_group.nameSTARTSWITH' + GRUPOS.gpon;
+    // SIN ASIGNAR: se miran los de las últimas 2 horas (no solo 15 min), así si ninguna PC estuvo atendiendo un rato,
+    // apenas vuelve una asigna lo que quedó pendiente. Más viejos no: esos los dejaron sin asignar a propósito.
+    api('wm_task', 'active=true^assigned_toISEMPTY^opened_at>javascript:gs.minutesAgoStart(120)' + grupos,
+        'sys_id,number,parent,priority,cmdb_ci,short_description,opened_at,state,assigned_to,assignment_group').then(function (rs) {
+      // sigue en Pending Dispatch, sin nadie asignado, 7 min (o más) después de entrar -> asigna o avisa una vez
       rs.forEach(function (r) {
         var min = (ahora - utc(vl(r, 'opened_at'))) / 60000;
         if (min >= PENDIENTE_MIN && /pending dispatch|pendiente/i.test(dv(r, 'state')) && !vl(r, 'assigned_to')) {
@@ -1841,6 +1843,9 @@
                      function (e) { avisoSin('No pude leer de Supabase si la asignación automática está prendida (' + e.message + ')'); });
         }
       });
+    }, function (e) { console.log('[Mobisond] sin asignar: ' + e.message); });
+    var q = 'active=true^opened_at>javascript:gs.minutesAgoStart(15)' + grupos;
+    api('wm_task', q, 'sys_id,number,parent,priority,cmdb_ci,short_description,opened_at,state,assigned_to,assignment_group').then(function (rs) {
       var avisados = GM_getValue('nuevos_avisados', {});
       Object.keys(avisados).forEach(function (k) { if (ahora - avisados[k] > 60 * 60000) delete avisados[k]; });
       rs.forEach(function (r) {
