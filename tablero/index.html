@@ -63,7 +63,7 @@ svg{display:block;width:100%;height:auto}
 .tf{display:grid;grid-template-columns:10px 1fr auto auto;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #eef2f6;font-size:13px}.tf:first-of-type{border-top:0}.tf i{width:9px;height:9px;border-radius:50%}.tf i.oc{background:#16a34a}.tf i.li{background:#cbd5e1}.tf i.ds{background:#0ea5e9}.tf b{font-size:12.5px}.tf small{color:#166534;font-size:11.5px;font-weight:600}.tf small.lb{color:#94a3b8;font-weight:500}
 .tf b.twc{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}.tf b.twc em{font-style:normal;font-weight:400;font-size:11px;color:var(--mu)}
 .tf u{text-decoration:none;color:#94a3b8;font-size:11.5px;margin-left:4px;font-variant-numeric:tabular-nums}
-.tguar{margin-top:8px;padding:8px 10px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12.5px}.tguar span{color:#b91c1c;font-weight:700;margin-right:2px}.tguar em{font-style:normal;background:#fff;border:1px solid #fecaca;border-radius:999px;padding:2px 9px;color:#7f1d1d;font-weight:600}.tguar small{color:#b91c1c;font-weight:500}
+.tguar{margin-top:8px;padding:9px 12px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;font-size:12.5px}.tguar .tgh{display:flex;justify-content:space-between;align-items:baseline;color:#b91c1c;font-weight:700;margin-bottom:4px}.tguar .tgh small{font-weight:500;color:#b91c1c;opacity:.8}.tguar .tgf{display:flex;align-items:center;gap:8px;padding:4px 0;color:#7f1d1d;font-weight:600}.tguar .tgf+.tgf{border-top:1px dashed #fecaca}.tguar .tgf i{width:8px;height:8px;border-radius:50%;background:#ef4444;flex:none}
 .tdes{margin-top:8px;padding-top:7px;border-top:1px dashed #dbe3ec;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12px}.tdes span{color:var(--mu);font-weight:600;margin-right:2px}.tdes em{font-style:normal;background:#fff;border:1px solid #e2e8f0;border-radius:999px;padding:1px 8px;color:#334155}.tdes small{color:#94a3b8}
 .cqt{font-weight:600;font-size:12.5px;color:#166534}
 .tur{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:12.5px}.tur span{color:var(--mu);font-weight:600;margin-right:2px}
@@ -865,8 +865,8 @@ body.navidad #arbol{display:block}
       var gp = {}; (j.cuentas || []).forEach(function (c) { if (c.proyecto === 'GPON') gp[normN(c.clave)] = 1; });
       var xs = Object.keys(hd).filter(function (k) { var h = hd[k]; return gp[k] && h.ini !== null && (finde || h.fin === 19); })
         .map(function (k) { return hd[k]; });
-      return '<div class="tguar"><span>🚨 De guardia</span>' + (xs.length ? xs.map(function (h) {
-        return '<em>' + esc(String(h.nombre)) + ' <small>' + hTxt(h) + '</small></em>'; }).join('') : '<em>nadie en la planilla</em>') + '</div>';
+      return '<div class="tguar"><div class="tgh">🚨 De guardia<small>hasta las 7:00</small></div>' + (xs.length ? xs.map(function (h) {
+        return '<div class="tgf"><i></i>' + esc(String(h.nombre)) + '</div>'; }).join('') : '<div class="tgf">nadie en la planilla</div>') + '</div>';
     };
     var hDe = function (n) { return hTxt(hor[normN(String(n).split(' - ')[0])]); };
     var col = function (proy, nom) {
@@ -877,13 +877,13 @@ body.navidad #arbol{display:block}
         var x = (j.cuentas || []).filter(function (c) { return c.proyecto === proy && normN(c.clave) === k; })[0]; return x ? x.quien : null; };
       var fs = nom.map(function (n) { var q = quien(n), c = q ? ocu[normN(q)] : null; return {n: n, c: c}; })
         .sort(function (x, y) { return (x.c ? 0 : 1) - (y.c ? 0 : 1); });
-      var nOc = fs.filter(function (f) { return f.c; }).length;
-      return '<div class="tcol"><h4>' + (proy === 'Lineales' ? '🔵' : '🟣') + ' ' + proy + '<span>' + nOc + ' de ' + fs.length + ' ocupadas</span></h4>' +
+      var nOc = fs.filter(function (f) { return f.c; }).length, gu = proy === 'GPON' ? guardia() : '';
+      return '<div class="tcol"><h4>' + (proy === 'Lineales' ? '🔵' : '🟣') + ' ' + proy + '<span>' + (!fs.length && gu ? 'fuera de horario' : nOc + ' de ' + fs.length + ' ocupadas') + '</span></h4>' +
         (fs.length ? fs.map(function (f) {
           var c = f.c, en = c ? (c.estado === 'pausado' ? 'en sitio' : c.estado === 'camino' ? 'en camino' : 'en curso') : '';
           return '<div class="tf"><i class="' + (c ? 'oc' : 'li') + '"></i><span>' + esc(f.n) + ' <u>' + hDe(f.n) + '</u></span>' +
             (c ? '<b class="twc">' + esc(c.wo) + (c.cs ? '<em>' + esc(c.cs) + '</em>' : '') + '</b><small>' + en + '</small>' : '<small class="lb">libre</small>') + '</div>';
-        }).join('') : '<div class="vacio">Nadie en turno.</div>') + (proy === 'GPON' ? guardia() : '') + despues(proy) + '</div>';
+        }).join('') : gu ? '' : '<div class="vacio">Nadie en turno.</div>') + gu + despues(proy) + '</div>';
     };
     var ds = a.ds || [];
     if (!ds.length && !(a.tl || []).length && !(a.gpon || []).length) return '';
