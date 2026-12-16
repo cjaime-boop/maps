@@ -1016,10 +1016,10 @@ body.tv .fcart{font-size:3vw;padding:1.4vw 2.6vw;border-radius:1.4vw}body.tv .fc
         : 'En vivo · actualizado ' + hm(act) + ' · se actualiza solo cada minuto') : 'Todavía no hay datos en vivo';
       var cs = (j.casos || []).map(function (c) { c.ab = fecha(c.abierto); c.vence = c.sla ? fecha(c.sla.vence) : null; return c; });
       var rs = (j.resueltos || []).map(function (c) { c.ab = fecha(c.abierto); c.re = fecha(c.resuelto); c.ve = fecha(c.vence); return c; });
-      // 🎆 un caso pasó a "Aceptado por el cliente" desde la última actualización (no al abrir el tablero)
+      // 🎆 (solo editores) un caso pasó a "Aceptado por el cliente" desde la última actualización (no al abrir el tablero)
       var antes = st.estAnt, nuevos = [];
       st.estAnt = {}; cs.forEach(function (c) { st.estAnt[c.wo] = c.estado; if (antes && c.estado === 'aceptado' && antes[c.wo] && antes[c.wo] !== 'aceptado') nuevos.push(c); });
-      if (nuevos.length) fuegos(nuevos);
+      if (nuevos.length && st.edita) fuegos(nuevos);   // solo con la clave de edición
       // vencidos hoy: se les venció el SLA hoy (abiertos o ya resueltos); las prioridades bajas no cuentan
       var hoy0 = j.hoy ? +j.hoy : new Date(new Date().setHours(0, 0, 0, 0)).getTime();
       var vencHoy = function (p) {
