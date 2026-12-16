@@ -1239,6 +1239,17 @@ body.tv .fcart{font-size:3vw;padding:1.4vw 2.6vw;border-radius:1.4vw}body.tv .fc
       if (!compartido) { guardar(); return; }
       rpcA('tab_arbol_poner', {p_pass: st.edita || st.pass, p_x: a[0], p_y: a[1], p_adorno: a[2]}).then(function (j) { if (Array.isArray(j)) lista = j; pintar(); }, function () {});
     };
+    var err = '';
+    // 🧽 borrar un adorno: el más cercano a donde se tocó (en el árbol compartido, solo con la clave de edición)
+    var quitar = function (x, y) {
+      var cerca = -1, dmin = 145;
+      lista.forEach(function (a, i) { var d = (a[0] - x) * (a[0] - x) + (a[1] - y) * (a[1] - y); if (d < dmin) { dmin = d; cerca = i; } });
+      if (cerca < 0) return;
+      if (!compartido) { lista.splice(cerca, 1); guardar(); pintar(); return; }
+      var a = lista[cerca]; lista.splice(cerca, 1); pintar();
+      rpcA('tab_arbol_quitar', {p_clave: st.edita, p_x: a[0], p_y: a[1]}).then(function (j) { err = ''; if (Array.isArray(j)) lista = j; pintar(); },
+        function (e) { err = 'No se pudo borrar: ' + e.message; leer(); });
+    };
     setInterval(leer, 60000); setTimeout(leer, 1500);
     // el árbol: tres pisos de triángulos (viewBox 0 0 200 230); un punto vale si cae adentro de algún piso
     var PISOS = [[100, 28, 52, 80], [100, 62, 70, 135], [100, 105, 90, 190]];   // [x punta, y punta, medio ancho base, y base]
@@ -1254,12 +1265,14 @@ body.tv .fcart{font-size:3vw;padding:1.4vw 2.6vw;border-radius:1.4vw}body.tv .fc
       $('arbol').innerHTML = '<button class="cer" type="button" id="arbcer" title="Achicar">✕</button><h4>🎄 Decorá el arbolito</h4><p>Elegí un adorno y tocá el árbol</p>' +
         '<svg id="arbsvg" viewBox="0 0 200 230" aria-label="Arbolito de navidad">' +
         '<rect x="88" y="190" width="24" height="26" rx="3" fill="#92400e"/>' + tri + ads + estrella + '</svg>' +
-        '<div class="pal">' + AD.map(function (a) { return '<button type="button" data-ad="' + a + '" class="' + (a === sel ? 'on' : '') + '" title="' + (a === '⭐' ? 'La estrella va en la punta' : 'Adorno') + '">' + a + '</button>'; }).join('') + '</div>' +
+        '<div class="pal">' + AD.concat(st.edita || !compartido ? ['🧽'] : []).map(function (a) { return '<button type="button" data-ad="' + a + '" class="' + (a === sel ? 'on' : '') + '" title="' + (a === '⭐' ? 'La estrella va en la punta' : a === '🧽' ? 'Borrar: tocá un adorno para sacarlo' : 'Adorno') + '">' + a + '</button>'; }).join('') + '</div>' +
+        (err ? '<div style="color:#b91c1c;font-size:12px;margin-top:4px">' + esc(err) + '</div>' : '') +
         '<div style="margin-top:6px"><span class="cnt">' + lista.length + '</span> adornos</div>' +
         (lista.length && (!compartido || st.edita) ? '<button class="lim" type="button" id="arblim">Sacar todos</button>' : '');
       $('arbcer').onclick = function () { setMin(true); };
       $('arbsvg').onclick = function (ev) {
         var r = this.getBoundingClientRect(), x = (ev.clientX - r.left) * 200 / r.width, y = (ev.clientY - r.top) * 230 / r.height;
+        if (sel === '🧽') { quitar(Math.round(x), Math.round(y)); return; }
         if (sel === '⭐') { if (y < 60 && Math.abs(x - 100) < 30) { lista = lista.filter(function (a) { return !a[3]; }); poner([100, 22, '⭐', 1]); } return; }
         if (!adentro(x, y)) return;
         poner([Math.round(x), Math.round(y), sel]);
@@ -1267,7 +1280,7 @@ body.tv .fcart{font-size:3vw;padding:1.4vw 2.6vw;border-radius:1.4vw}body.tv .fc
       document.querySelectorAll('#arbol [data-ad]').forEach(function (b) { b.onclick = function () { sel = b.dataset.ad; pintar(); }; });
       if ($('arblim')) $('arblim').onclick = function () {
         if (!compartido) { lista = []; guardar(); pintar(); return; }
-        rpcA('tab_arbol_limpiar', {p_clave: st.edita}).then(function () { lista = []; pintar(); }, function () {});
+        rpcA('tab_arbol_limpiar', {p_clave: st.edita}).then(function () { err = ''; lista = []; pintar(); }, function (e) { err = 'No se pudo sacar: ' + e.message; pintar(); });
       };
     };
     pintar();
