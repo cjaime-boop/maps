@@ -708,8 +708,14 @@ body.navidad #arbol{display:block}
     return '<div class="c full"><h3>🌙 Cierre del día</h3><p>Cómo terminó el día (' + (c.tarde ? 'guardado al día siguiente: acumulados, pausados y en mano no se pudieron saber' : 'guardado a las ' + hm(g)) + ')</p><div class="cie">' +
       it('Ingresados', c.ingresados) + it('Resueltos', c.resueltos) + it('Acumulados', c.acumulados) + it('En verificación', c.verificacion) +
       it('Pausados', c.pausados, pz) + it('Vencidos', c.vencidos, (c.vencidosWO || []).map(esc).join(' · '), c.vencidos ? '#dc2626' : null) +
-      it('Sin atender', c.sinAtender, proy === 'lineales' ? 'de Claro: ' + v(c.claroSin) : (c.sinNoche ? c.sinNoche + ' post 19 h' : '')) +
+      it('Sin atender', c.sinAtender, proy === 'lineales' ? 'de Claro: ' + v(c.claroSin) : (c.sinNoche && inicioNoche() ? c.sinNoche + ' post 19 h' : '')) +
       it('En mano', c.enMano, c.enManoTxt && c.enManoTxt !== String(c.enMano) ? esc(c.enManoTxt) : '') + '</div></div>';
+  }
+  // Post 19:00 (GPON): solo de 19 a 7. Cuenta lo que entró desde las 19 de esta noche; a partir de las 7 ya es horario y no se muestra.
+  function inicioNoche() {
+    var a = new Date(), h = a.getHours();
+    if (h >= 7 && h < 19) return null;
+    var d = new Date(a); d.setHours(19, 0, 0, 0); if (h < 7) d.setDate(d.getDate() - 1); return d;
   }
   function pintarDia(p) {
     var proy = st.proy, color = proy === 'lineales' ? '#2563eb' : '#8b5cf6', nom = proy === 'lineales' ? 'Lineales' : 'GPON';
@@ -954,7 +960,7 @@ body.navidad #arbol{display:block}
         // GPON, como /status: sin atender que entraron después de las 19 (o antes de las 7), de P3 para abajo (P1/P2 se atienden siempre)
         var nNoche = pr[0] !== 'GPON' ? 0 : xs.filter(function (c) {
           if (c.estado !== 'sin' || String(c.prio) === '1' || String(c.prio) === '2') return false;
-          var t = c.ab || fecha(c.abierto); if (!t) return false; var hh = new Date(t).getHours(); return hh >= 19 || hh < 7; }).length;
+          var t = c.ab || fecha(c.abierto); var ini = inicioNoche(); return !!t && !!ini && new Date(t) >= ini; }).length;
         var subSin = [nNoche ? nNoche + ' post 19:00 hs' : '', nBaja ? nBaja + ' prioridad baja' : ''].filter(Boolean).join(' · ');
         var caja = function (t, n, bg, fg, sub) { return '<div class="' + (n ? '' : 'cero') + '" style="background:' + bg + ';color:' + fg + '"><small>' + t + '</small><b>' + n + '</b><i>' + (sub || '&nbsp;') + '</i></div>'; };
         var fila = function (t, n, bg, fg, sub, abajo) { return '<div class="' + (n ? '' : 'cero') + '" style="background:' + bg + ';color:' + fg + '"><span>' + t +
