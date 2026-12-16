@@ -1014,7 +1014,7 @@ body.tv #tv{display:flex}body.tv{overflow:hidden}
         xs.concat(rs.filter(function (c) { return c.proyecto === pr[0]; })).forEach(function (c) { if (c.ab && c.ab >= hoy0 && !visI[c.wo]) { visI[c.wo] = 1; nI++; } });
         var mot = {}; xs.forEach(function (c) { if (c.estado === 'pausado') { var m = (c.motivo || 'sin motivo').trim(); mot[m] = (mot[m] || 0) + 1; } });
         var motTxt = Object.keys(mot).sort(function (a, b) { return mot[b] - mot[a]; }).map(function (m) { return mot[m] + ' ' + esc(m); }).join(' · ');
-        vps += '<div class="c vp"><h3>' + pr[1] + ' ' + pr[0] + ' <span style="font-weight:400;font-size:13px;color:#64748b">· ' + xs.length + (xs.length === 1 ? ' abierto' : ' abiertos') + '</span></h3>' +
+        vps += '<div class="c vp"><h3>' + pr[1] + ' ' + pr[0] + ' <span style="font-weight:400;font-size:13px;color:#64748b">· ' + xs.length + (xs.length === 1 ? ' abierto' : ' abiertos') + (xs.length ? '' : ' 😴') + '</span></h3>' +
           '<div class="lay"><div class="hero' + (nC ? '' : ' cero') + '"' + (nC ? '' : ' style="opacity:.55"') + '><small>▶️ En curso</small><b>' + nC + '</b><i>' + (cnt.camino ? cnt.camino + ' en camino' : '&nbsp;') + '</i></div>' +
           '<div class="lst">' + fila('⏳ Sin atender', cnt.sin || 0, '#fee2e2', '#991b1b', subSin, true) + fila('⏸️ Pausados', cnt.pausado || 0, '#fef3c7', '#92400e') +
           fila('🔍 Verificación', nV, '#f1f5f9', '#475569', cnt.aceptado ? cnt.aceptado + (cnt.aceptado === 1 ? ' aceptado' : ' aceptados') : '') + '</div></div>' +
