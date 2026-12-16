@@ -143,7 +143,25 @@ body.navidad #arbol{display:block}
 .bur{display:none;width:58px;height:58px;border-radius:50%;border:0;background:#15803d;box-shadow:0 6px 18px rgba(0,0,0,.35);font-size:30px;place-items:center;cursor:pointer;animation:bota 2.6s infinite}
 .bur small{position:absolute;top:-4px;right:-4px;background:#dc2626;color:#fff;border-radius:999px;font:700 11px/1 sans-serif;padding:3px 6px}
 @keyframes bota{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+
+#tv{display:none;position:fixed;inset:0;z-index:9000;flex-direction:column;gap:1.4vw;padding:1.6vw 2vw 2vw;background:linear-gradient(160deg,#0f2a4a 0%,#1e3a5f 60%,#16324f 100%);overflow:hidden}
+body.fiesta #tv{background:var(--fcapa,linear-gradient(160deg,#0b3d2c 0%,#14532d 45%,#7f1d1d 100%))}
+body.pascua #tv .tvh,body.patria #tv .tvh,body.primavera #tv .tvh{color:#1e293b}
+body.tv #tv{display:flex}body.tv{overflow:hidden}
+#tv .tvh{display:flex;align-items:center;justify-content:space-between;color:#fff}
+#tv .tvh>div:first-child{display:flex;align-items:center;gap:1vw;font-size:2.2vw;font-weight:800}#tv .tvh img{height:3vw;width:auto;background:#fff;border-radius:.6vw;padding:.3vw}
+#tv .tvr{display:flex;align-items:center;gap:1.4vw}#tv .tvr b{font-size:3vw;font-variant-numeric:tabular-nums}#tv .tvr small{font-size:1.1vw;opacity:.75}
+#tv #tvx{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:.6vw;font-size:1.3vw;padding:.3vw .8vw;cursor:pointer;opacity:.5}#tv #tvx:hover{opacity:1}
+#tv .tvg{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:2vw}
+#tv .vp{grid-column:auto;display:flex;flex-direction:column;padding:1.6vw 1.8vw;border-radius:1.4vw;margin:0}
+#tv .vp:after{font-size:2.6vw;top:-1.4vw}
+#tv .vp h3{font-size:2.3vw;margin:0}#tv .vp h3 span{font-size:1.3vw!important}
+#tv .lay{flex:1;gap:1.2vw;margin-top:1.2vw;min-height:0}
+#tv .hero{border-radius:1.2vw;padding:1.4vw 1.6vw}#tv .hero small{font-size:1.6vw}#tv .hero b{font-size:12vw;margin:.6vw 0 .4vw}#tv .hero i{font-size:1.3vw}
+#tv .lst{gap:1vw}#tv .lst div{flex:1;font-size:1.6vw;padding:.8vw 1.3vw;border-radius:1vw}#tv .lst b{font-size:3.6vw}#tv .lst small{font-size:1.15vw!important}
+#tv .hoyb{gap:1vw;margin-top:1.2vw}#tv .hoyb div{flex-direction:column;align-items:flex-start;gap:.2vw;font-size:1.2vw;padding:.9vw 1.3vw;border-radius:1vw}#tv .hoyb b{font-size:3.2vw;line-height:1}
 </style></head><body>
+<div id="tv"><div class="tvh"><div><img src="../icono.png" alt=""><span>En vivo</span></div><div class="tvr"><small id="tvact"></small><b id="tvhora"></b><button id="tvx" title="Salir de pantalla completa (Esc)">✕</button></div></div><div class="tvg" id="tvg"></div></div>
 <div id="login" hidden><h2>📊 Tablero Mobisond</h2><p>Escribí la contraseña del tablero.</p>
 <input id="pass" type="password" autocomplete="current-password"><button id="entrar">Entrar</button><div class="err" id="err"></div></div>
 <div class="nieve" id="nieve"></div>
@@ -151,7 +169,7 @@ body.navidad #arbol{display:block}
 <div id="pop" hidden><div class="box" id="popb"></div></div>
 <div id="app" hidden>
 <div class="top"><div class="fest copos" id="copos"></div><div class="fest luces" id="luces"></div><div class="r1"><div><h1>📊 Tablero Mobisond · ATC<span class="feliz">✨ Felices fiestas</span></h1><small id="act"></small></div>
-<div class="seg"><button data-v="vivo" class="on">En vivo</button><button data-v="dia">Día</button><button data-v="semana">Semana</button><button data-v="mes">Mes</button><button data-v="anio">Año</button></div><span class="ojos" id="ojos" hidden title="Alguien está mirando el tablero con la clave de solo lectura"><svg class="ojo" viewBox="0 0 60 60"><defs><radialGradient id="esc1" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fff"/><stop offset=".75" stop-color="#f3e8e8"/><stop offset="1" stop-color="#e7b4b4"/></radialGradient><radialGradient id="iri1" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#facc15"/><stop offset=".45" stop-color="#dc2626"/><stop offset="1" stop-color="#450a0a"/></radialGradient></defs><circle cx="30" cy="30" r="28" fill="url(#esc1)" stroke="#7f1d1d" stroke-width="2"/><path d="M4 26 q8 2 11 7 M6 40 q7-3 10-1 M56 24 q-8 3-10 8 M54 41 q-6-4-11-1 M30 3 q-2 6 1 10" stroke="#dc2626" stroke-width="1.2" fill="none" opacity=".75"/><g class="pupila"><circle cx="30" cy="30" r="12" fill="url(#iri1)"/><circle cx="30" cy="30" r="5.5" fill="#000"/><circle cx="26.5" cy="26.5" r="2.2" fill="#fff" opacity=".9"/></g><rect class="parpado" x="0" y="0" width="60" height="0" fill="#3f0d0d"/></svg><svg class="ojo" viewBox="0 0 60 60"><defs><radialGradient id="esc2" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fff"/><stop offset=".75" stop-color="#f3e8e8"/><stop offset="1" stop-color="#e7b4b4"/></radialGradient><radialGradient id="iri2" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#facc15"/><stop offset=".45" stop-color="#dc2626"/><stop offset="1" stop-color="#450a0a"/></radialGradient></defs><circle cx="30" cy="30" r="28" fill="url(#esc2)" stroke="#7f1d1d" stroke-width="2"/><path d="M4 26 q8 2 11 7 M6 40 q7-3 10-1 M56 24 q-8 3-10 8 M54 41 q-6-4-11-1 M30 3 q-2 6 1 10" stroke="#dc2626" stroke-width="1.2" fill="none" opacity=".75"/><g class="pupila"><circle cx="30" cy="30" r="12" fill="url(#iri2)"/><circle cx="30" cy="30" r="5.5" fill="#000"/><circle cx="26.5" cy="26.5" r="2.2" fill="#fff" opacity=".9"/></g><rect class="parpado" x="0" y="0" width="60" height="0" fill="#3f0d0d"/></svg><b id="ojosn"></b></span><div class="ojpop" id="ojpop" hidden></div><button class="salir" id="salir" title="Cerrar sesión">Salir</button><select id="per"></select></div>
+<div class="seg"><button data-v="vivo" class="on">En vivo</button><button data-v="dia">Día</button><button data-v="semana">Semana</button><button data-v="mes">Mes</button><button data-v="anio">Año</button></div><span class="ojos" id="ojos" hidden title="Alguien está mirando el tablero con la clave de solo lectura"><svg class="ojo" viewBox="0 0 60 60"><defs><radialGradient id="esc1" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fff"/><stop offset=".75" stop-color="#f3e8e8"/><stop offset="1" stop-color="#e7b4b4"/></radialGradient><radialGradient id="iri1" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#facc15"/><stop offset=".45" stop-color="#dc2626"/><stop offset="1" stop-color="#450a0a"/></radialGradient></defs><circle cx="30" cy="30" r="28" fill="url(#esc1)" stroke="#7f1d1d" stroke-width="2"/><path d="M4 26 q8 2 11 7 M6 40 q7-3 10-1 M56 24 q-8 3-10 8 M54 41 q-6-4-11-1 M30 3 q-2 6 1 10" stroke="#dc2626" stroke-width="1.2" fill="none" opacity=".75"/><g class="pupila"><circle cx="30" cy="30" r="12" fill="url(#iri1)"/><circle cx="30" cy="30" r="5.5" fill="#000"/><circle cx="26.5" cy="26.5" r="2.2" fill="#fff" opacity=".9"/></g><rect class="parpado" x="0" y="0" width="60" height="0" fill="#3f0d0d"/></svg><svg class="ojo" viewBox="0 0 60 60"><defs><radialGradient id="esc2" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fff"/><stop offset=".75" stop-color="#f3e8e8"/><stop offset="1" stop-color="#e7b4b4"/></radialGradient><radialGradient id="iri2" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#facc15"/><stop offset=".45" stop-color="#dc2626"/><stop offset="1" stop-color="#450a0a"/></radialGradient></defs><circle cx="30" cy="30" r="28" fill="url(#esc2)" stroke="#7f1d1d" stroke-width="2"/><path d="M4 26 q8 2 11 7 M6 40 q7-3 10-1 M56 24 q-8 3-10 8 M54 41 q-6-4-11-1 M30 3 q-2 6 1 10" stroke="#dc2626" stroke-width="1.2" fill="none" opacity=".75"/><g class="pupila"><circle cx="30" cy="30" r="12" fill="url(#iri2)"/><circle cx="30" cy="30" r="5.5" fill="#000"/><circle cx="26.5" cy="26.5" r="2.2" fill="#fff" opacity=".9"/></g><rect class="parpado" x="0" y="0" width="60" height="0" fill="#3f0d0d"/></svg><b id="ojosn"></b></span><div class="ojpop" id="ojpop" hidden></div><button class="salir" id="tvbtn" title="Pantalla completa: solo los números de Lineales y GPON">📺 Pantalla completa</button><button class="salir" id="salir" title="Cerrar sesión">Salir</button><select id="per"></select></div>
 <div class="tabs" id="tabs"><button data-p="lineales" class="on">🔧 Lineales</button><button data-p="gpon">📡 GPON</button><button data-p="termino">📈 En término</button><button data-p="simul">⏱️ Simultaneidad</button></div></div>
 <div class="wrap" id="wrap"></div></div>
 <script>
@@ -929,6 +947,28 @@ body.navidad #arbol{display:block}
     if (e.target.id === 'pop') $('pop').hidden = true;
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('pop').hidden) $('pop').hidden = true; });
+  // ---- Pantalla completa: solo los dos cuadros de números (Lineales y GPON), grandes, para una tele o un monitor
+  function tvReloj() { var a = new Date(); $('tvhora').textContent = hm(a); }
+  function tvPintar(vps, j) {
+    $('tvg').innerHTML = vps;
+    var t = j && j.actualizado ? new Date(j.actualizado) : null;
+    $('tvact').textContent = t ? 'actualizado ' + hm(t) : '';
+    tvReloj();
+  }
+  function tvAbrir() {
+    if (st.vista !== 'vivo') { var bv = document.querySelector('.seg [data-v="vivo"]'); if (bv) bv.click(); }
+    document.body.classList.add('tv');
+    var el = document.documentElement;
+    if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
+    if (!st.tvR) st.tvR = setInterval(tvReloj, 20000);
+    tvReloj();
+  }
+  function tvCerrar() {
+    document.body.classList.remove('tv');
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+  }
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement) document.body.classList.remove('tv'); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('tv')) tvCerrar(); });
   function pintarVivo(primera) {
     clearTimeout(st.vivoT);
     if (primera) $('wrap').innerHTML = '<div class="c full"><div class="vacio">Cargando los casos abiertos…</div></div>';
@@ -950,6 +990,7 @@ body.navidad #arbol{display:block}
       };
       st.vivo = j;
       var h = '';
+      var vps = '';
       [['Lineales', '🔵', '#2563eb'], ['GPON', '🟣', '#8b5cf6']].forEach(function (pr) {
         var xs = cs.filter(function (c) { return c.proyecto === pr[0]; }), cnt = {};
         xs.forEach(function (c) { cnt[c.estado] = (cnt[c.estado] || 0) + 1; });
@@ -971,7 +1012,7 @@ body.navidad #arbol{display:block}
         xs.concat(rs.filter(function (c) { return c.proyecto === pr[0]; })).forEach(function (c) { if (c.ab && c.ab >= hoy0 && !visI[c.wo]) { visI[c.wo] = 1; nI++; } });
         var mot = {}; xs.forEach(function (c) { if (c.estado === 'pausado') { var m = (c.motivo || 'sin motivo').trim(); mot[m] = (mot[m] || 0) + 1; } });
         var motTxt = Object.keys(mot).sort(function (a, b) { return mot[b] - mot[a]; }).map(function (m) { return mot[m] + ' ' + esc(m); }).join(' · ');
-        h += '<div class="c vp"><h3>' + pr[1] + ' ' + pr[0] + ' <span style="font-weight:400;font-size:13px;color:#64748b">· ' + xs.length + (xs.length === 1 ? ' abierto' : ' abiertos') + '</span></h3>' +
+        vps += '<div class="c vp"><h3>' + pr[1] + ' ' + pr[0] + ' <span style="font-weight:400;font-size:13px;color:#64748b">· ' + xs.length + (xs.length === 1 ? ' abierto' : ' abiertos') + '</span></h3>' +
           '<div class="lay"><div class="hero' + (nC ? '' : ' cero') + '"' + (nC ? '' : ' style="opacity:.55"') + '><small>▶️ En curso</small><b>' + nC + '</b><i>' + (cnt.camino ? cnt.camino + ' en camino' : '&nbsp;') + '</i></div>' +
           '<div class="lst">' + fila('⏳ Sin atender', cnt.sin || 0, '#fee2e2', '#991b1b', subSin, true) + fila('⏸️ Pausados', cnt.pausado || 0, '#fef3c7', '#92400e') +
           fila('🔍 Verificación', nV, '#f1f5f9', '#475569', cnt.aceptado ? cnt.aceptado + (cnt.aceptado === 1 ? ' aceptado' : ' aceptados') : '') + '</div></div>' +
@@ -979,6 +1020,7 @@ body.navidad #arbol{display:block}
           '<div style="background:#e0f2fe;color:#075985"><span>✅ Resueltos hoy</span><b>' + nR + '</b></div>' +
           '<div style="background:' + (nVH ? '#fee2e2;color:#991b1b' : '#f1f5f9;color:#94a3b8') + '"><span>⚠️ Vencidos hoy</span><b>' + nVH + '</b></div></div>' + '</div>';
       });
+      h += vps; tvPintar(vps, j);
       h += cuadroTurno(j, cs);
       [['Lineales', 'Enlace'], ['GPON', 'CTO']].forEach(function (pr) {
         var xs = cs.filter(function (c) { return c.proyecto === pr[0]; });
@@ -1072,6 +1114,7 @@ body.navidad #arbol{display:block}
       if (e.message === 'pass') lsSet('tab_pass', null);
     });
   }
+  $('tvbtn').onclick = tvAbrir; $('tvx').onclick = tvCerrar;
   document.querySelectorAll('.seg button').forEach(function (b) { b.onclick = function () { st.vista = b.dataset.v; st.per = 0; document.querySelectorAll('.seg button').forEach(function (x) { x.className = x === b ? 'on' : ''; }); pintar(); }; });
   document.querySelectorAll('.tabs button').forEach(function (b) { b.onclick = function () { st.proy = b.dataset.p; document.querySelectorAll('.tabs button').forEach(function (x) { x.className = x === b ? 'on' : ''; }); pintar(); }; });
   $('per').onchange = function () { st.per = +this.value; pintar(); };
@@ -1116,6 +1159,7 @@ body.navidad #arbol{display:block}
                   primavera: 'radial-gradient(rgba(255,255,255,.7) 2px,transparent 2.5px) 0 0/40px 40px,linear-gradient(160deg,#dcfce7 0%,#fef9c3 50%,#fce7f3 100%)'}[t[0]];
       document.body.style.background = 'url("data:image/svg+xml,' + encodeURIComponent(sv) + '") 0 0/240px 240px,' + capa;
       document.body.style.backgroundAttachment = 'fixed';
+      document.body.style.setProperty('--fcapa', document.body.style.background);
       if (t[0] === 'navidad') { var nv = '';
         for (var z = 0; z < 40; z++) nv += '<i style="left:' + ((z * 53) % 100) + '%;font-size:' + (10 + (z % 5) * 4) + 'px;animation-duration:' + (9 + (z % 7) * 2.3) + 's;animation-delay:-' + ((z * 2.1) % 16).toFixed(1) + 's">❄</i>';
         $('nieve').innerHTML = nv; }
