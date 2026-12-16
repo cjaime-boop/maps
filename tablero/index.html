@@ -162,6 +162,12 @@ body.tv #tv{display:flex}body.tv{overflow:hidden}
 #tv .hero{border-radius:1.2vw;padding:1.4vw 1.6vw}#tv .hero small{font-size:1.6vw}#tv .hero b{font-size:12vw;margin:.6vw 0 .4vw}#tv .hero i{font-size:1.3vw}
 #tv .lst{gap:1vw}#tv .lst div{flex:1;font-size:1.6vw;padding:.8vw 1.3vw;border-radius:1vw}#tv .lst b{font-size:3.6vw}#tv .lst small{font-size:1.15vw!important}
 #tv .hoyb{gap:1vw;margin-top:1.2vw}#tv .hoyb div{flex-direction:column;align-items:flex-start;gap:.2vw;font-size:1.2vw;padding:.9vw 1.3vw;border-radius:1vw}#tv .hoyb b{font-size:3.2vw;line-height:1}
+.fuegos{position:fixed;inset:0;width:100vw;height:100vh;z-index:9500;pointer-events:none;background:rgba(8,12,28,.45);animation:fvelo 6.4s ease forwards}
+@keyframes fvelo{0%{background:rgba(8,12,28,0)}8%,85%{background:rgba(8,12,28,.45)}100%{background:rgba(8,12,28,0)}}
+.fcart{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:9600;pointer-events:none;background:rgba(15,23,42,.82);color:#fff;padding:18px 30px;border-radius:18px;font-size:28px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4);animation:fcin .5s cubic-bezier(.2,1.4,.4,1)}
+.fcart b{font-weight:800}.fcart small{display:block;font-size:15px;opacity:.8;margin-top:4px}.fcart.sale{transition:opacity .5s;opacity:0}
+body.tv .fcart{font-size:3vw;padding:1.4vw 2.6vw;border-radius:1.4vw}body.tv .fcart small{font-size:1.4vw}
+@keyframes fcin{from{transform:translate(-50%,-50%) scale(.5);opacity:0}}
 </style></head><body>
 <div id="tv"><div class="tvh"><div><img src="../icono.png" alt=""><span>En vivo</span></div><div class="tvr"><small id="tvact"></small><b id="tvhora"></b><button id="tvx" title="Salir de pantalla completa (Esc)">✕</button></div></div><div class="tvg" id="tvg"></div></div>
 <div id="login" hidden><h2>📊 Tablero Mobisond</h2><p>Escribí la contraseña del tablero.</p>
@@ -971,6 +977,35 @@ body.tv #tv{display:flex}body.tv{overflow:hidden}
   }
   document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement) document.body.classList.remove('tv'); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('tv')) tvCerrar(); });
+  // ---- Fuegos artificiales (unos 5 segundos) con el cartel del caso aceptado
+  function fuegos(cs) {
+    if (st.fuegosOn) return; st.fuegosOn = true;
+    var cv = document.createElement('canvas'), cx = cv.getContext('2d'), W, H, ps = [], t0 = performance.now(), prox = 0;
+    cv.className = 'fuegos'; document.body.appendChild(cv);
+    var cart = document.createElement('div'); cart.className = 'fcart';
+    cart.innerHTML = '🎉 ' + cs.map(function (c) { return '<b>' + esc(c.wo) + '</b>'; }).join(' · ') + '<small>' + (cs.length === 1 ? 'aceptado por el cliente' : 'aceptados por el cliente') + '</small>';
+    document.body.appendChild(cart);
+    function medir() { W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; }
+    medir();
+    var COL = ['#f43f5e', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#facc15', '#ffffff'];
+    function estallar() {
+      var x = W * (0.15 + Math.random() * 0.7), y = H * (0.12 + Math.random() * 0.35), col = COL[Math.random() * COL.length | 0], n = 70;
+      for (var i = 0; i < n; i++) { var a = Math.PI * 2 * i / n, v = (2 + Math.random() * 3.5) * devicePixelRatio;
+        ps.push({x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, v: 1, c: Math.random() < .2 ? '#fff' : col}); }
+    }
+    function paso(t) {
+      var e = t - t0;
+      if (e < 4200 && e > prox) { estallar(); prox = e + 380 + Math.random() * 300; }
+      cx.globalCompositeOperation = 'destination-out'; cx.fillStyle = 'rgba(0,0,0,.22)'; cx.fillRect(0, 0, W, H);
+      cx.globalCompositeOperation = 'source-over';
+      ps = ps.filter(function (p) { p.x += p.vx; p.y += p.vy; p.vy += .045 * devicePixelRatio; p.vx *= .985; p.vy *= .985; p.v -= .011;
+        if (p.v <= 0) return false; cx.globalAlpha = p.v; cx.fillStyle = p.c; cx.beginPath(); cx.arc(p.x, p.y, 2.8 * devicePixelRatio, 0, 7); cx.fill(); return true; });
+      cx.globalAlpha = 1;
+      if (e < 6000 || ps.length) requestAnimationFrame(paso);
+      else { cv.remove(); cart.classList.add('sale'); setTimeout(function () { cart.remove(); st.fuegosOn = false; }, 500); }
+    }
+    requestAnimationFrame(paso);
+  }
   function pintarVivo(primera) {
     clearTimeout(st.vivoT);
     if (primera) $('wrap').innerHTML = '<div class="c full"><div class="vacio">Cargando los casos abiertos…</div></div>';
@@ -981,6 +1016,10 @@ body.tv #tv{display:flex}body.tv{overflow:hidden}
         : 'En vivo · actualizado ' + hm(act) + ' · se actualiza solo cada minuto') : 'Todavía no hay datos en vivo';
       var cs = (j.casos || []).map(function (c) { c.ab = fecha(c.abierto); c.vence = c.sla ? fecha(c.sla.vence) : null; return c; });
       var rs = (j.resueltos || []).map(function (c) { c.ab = fecha(c.abierto); c.re = fecha(c.resuelto); c.ve = fecha(c.vence); return c; });
+      // 🎆 un caso pasó a "Aceptado por el cliente" desde la última actualización (no al abrir el tablero)
+      var antes = st.estAnt, nuevos = [];
+      st.estAnt = {}; cs.forEach(function (c) { st.estAnt[c.wo] = c.estado; if (antes && c.estado === 'aceptado' && antes[c.wo] && antes[c.wo] !== 'aceptado') nuevos.push(c); });
+      if (nuevos.length) fuegos(nuevos);
       // vencidos hoy: se les venció el SLA hoy (abiertos o ya resueltos); las prioridades bajas no cuentan
       var hoy0 = j.hoy ? +j.hoy : new Date(new Date().setHours(0, 0, 0, 0)).getTime();
       var vencHoy = function (p) {
