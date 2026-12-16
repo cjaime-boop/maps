@@ -168,6 +168,9 @@ body.tv #tv{display:flex}body.tv{overflow:hidden}
 .fcart b{font-weight:800}.fcart small{display:block;font-size:15px;opacity:.8;margin-top:4px}.fcart.sale{transition:opacity .5s;opacity:0}
 body.tv .fcart{font-size:3vw;padding:1.4vw 2.6vw;border-radius:1.4vw}body.tv .fcart small{font-size:1.4vw}
 @keyframes fcin{from{transform:translate(-50%,-50%) scale(.5);opacity:0}}
+.tnb{border:0;background:none;cursor:pointer;font-size:12px;opacity:0;margin-left:4px;padding:0 2px;transition:opacity .15s}.tf:hover .tnb{opacity:.75}.tnb:hover{opacity:1!important}
+.tnota{grid-column:2/-1;margin:-2px 0 2px;font-size:12px;color:#92400e;background:#fffbeb;border-radius:6px;padding:3px 8px;width:fit-content;max-width:100%}.tnota small{color:#b45309;opacity:.7;font-size:10.5px;margin-left:4px}
+.tnin{grid-column:2/-1}.tnin input{width:100%;box-sizing:border-box;border:1px solid #f59e0b;border-radius:6px;padding:4px 8px;font:12.5px inherit;outline:none}
 </style></head><body>
 <div id="tv"><div class="tvh"><div><img src="../icono.png" alt=""><span>En vivo</span></div><div class="tvr"><small id="tvact"></small><b id="tvhora"></b><button id="tvx" title="Salir de pantalla completa (Esc)">✕</button></div></div><div class="tvg" id="tvg"></div></div>
 <div id="login" hidden><h2>📊 Tablero Mobisond</h2><p>Escribí la contraseña del tablero.</p>
@@ -830,6 +833,10 @@ body.tv .fcart{font-size:3vw;padding:1.4vw 2.6vw;border-radius:1.4vw}body.tv .fc
     return fetch(SB + '/rest/v1/rpc/tab_vivo', {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'}, body: JSON.stringify({p_pass: st.pass})})
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.message || r.status); return j; }); });
   }
+  function leerNotas() {
+    return fetch(SB + '/rest/v1/rpc/tab_cuad_notas_leer', {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'}, body: JSON.stringify({p_pass: st.edita || st.pass})})
+      .then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
+  }
   function fecha(v) { if (v === null || v === undefined || v === '') return null; var d = new Date(typeof v === 'string' && /^\d+$/.test(v) ? +v : v); return isNaN(d) ? null : d; }
   function dur(min) { min = Math.max(0, Math.round(min)); if (min < 60) return min + ' min'; var hh = Math.floor(min / 60), m = min % 60;
     if (hh < 24) return hh + ' h' + (m ? ' ' + ('0' + m).slice(-2) : ''); var dd2 = Math.floor(hh / 24); return dd2 + (dd2 === 1 ? ' día' : ' días') + (hh % 24 ? ' ' + (hh % 24) + ' h' : ''); }
@@ -877,6 +884,35 @@ body.tv .fcart{font-size:3vw;padding:1.4vw 2.6vw;border-radius:1.4vw}body.tv .fc
   function hTxt(h) { return h && h.ini !== null ? ('0' + h.ini).slice(-2) + '–' + ('0' + (h.fin % 24)).slice(-2) : ''; }
   // cuadro "En turno ahora": dispatchers y cuadrillas de la planilla, con su horario de hoy; cada cuadrilla con el caso
   // en el que está (o libre); abajo, en chiquito, los que entran más tarde
+  // fin del turno de hoy de una fila de la planilla (h.ini / h.fin en horas); si cruza la medianoche, termina al otro día
+  function finTurno(h) {
+    if (!h || h.ini === null || h.fin === null || h.fin === undefined) return null;
+    var a = new Date(), d = new Date(a); d.setHours(h.fin, 0, 0, 0);
+    if (h.fin <= h.ini && a.getHours() >= h.ini) d.setDate(d.getDate() + 1);
+    return d;
+  }
+  // 📝 editar la nota de una cuadrilla (solo clave de edición): un renglón para escribir, Enter guarda, vacío la borra
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('.tnb'); if (!b || !st.edita) return;
+    var fila = b.closest('.tf'), ya = fila.querySelector('.tnin'); if (ya) { ya.querySelector('input').focus(); return; }
+    var vieja = fila.querySelector('.tnota'); if (vieja) vieja.hidden = true;
+    var w = document.createElement('div'); w.className = 'tnin';
+    w.innerHTML = '<input maxlength="140" placeholder="Nota (Enter guarda · vacía la borra · Esc cancela)">';
+    fila.appendChild(w); var inp = w.querySelector('input'); inp.value = b.dataset.nota || ''; inp.focus(); inp.select();
+    st.editandoNota = true;
+    var cerrar = function () { st.editandoNota = false; w.remove(); if (vieja) vieja.hidden = false; };
+    inp.onkeydown = function (e) {
+      if (e.key === 'Escape') { cerrar(); return; }
+      if (e.key !== 'Enter') return;
+      inp.disabled = true;
+      fetch(SB + '/rest/v1/rpc/tab_cuad_nota_guardar', {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'},
+        body: JSON.stringify({p_clave: st.edita, p_cuad: b.dataset.k, p_nota: inp.value, p_caso: b.dataset.caso, p_fin: b.dataset.fin || null})})
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.message || r.status); return j; }); })
+        .then(function (j) { st.notas = j || {}; st.editandoNota = false; pintarVivo(); },
+          function (e) { inp.disabled = false; inp.style.borderColor = '#dc2626'; inp.title = 'No se pudo guardar: ' + e.message; });
+    };
+    inp.onblur = function () { setTimeout(function () { if (!inp.disabled && document.activeElement !== inp) cerrar(); }, 150); };
+  });
   function cuadroTurno(j, cs) {
     var a = j.activos || {}, hor = horariosHoy(j), hAhora = new Date().getHours();
     var claves = {}; (j.cuentas || []).forEach(function (c) { claves[normN(c.clave)] = c.proyecto; });
@@ -913,8 +949,13 @@ body.tv .fcart{font-size:3vw;padding:1.4vw 2.6vw;border-radius:1.4vw}body.tv .fc
       return '<div class="tcol"><h4>' + (proy === 'Lineales' ? '🔵' : '🟣') + ' ' + proy + '<span>' + (!fs.length && gu ? 'fuera de horario' : nOc + ' de ' + fs.length + ' ocupadas') + '</span></h4>' +
         (fs.length ? fs.map(function (f) {
           var c = f.c, en = c ? (c.estado === 'pausado' ? 'en sitio' : c.estado === 'camino' ? 'en camino' : 'en curso') : '';
-          return '<div class="tf"><i class="' + (c ? 'oc' : 'li') + '"></i><span>' + esc(f.n) + ' <u>' + hDe(f.n) + '</u></span>' +
-            (c ? '<b class="twc">' + esc(c.wo) + (c.cs ? '<em>' + esc(c.cs) + '</em>' : '') + '</b><small>' + en + '</small>' : '<small class="lb">libre</small>') + '</div>';
+          var k = normN(String(f.n).split(' - ')[0]), caso = c ? c.wo : '', nt = (st.notas || {})[k];
+          if (nt && (nt.caso || '') !== caso) nt = null;            // pasó a otro caso: la nota ya no va
+          var fin = finTurno(hor[k]);
+          return '<div class="tf"><i class="' + (c ? 'oc' : 'li') + '"></i><span>' + esc(f.n) + ' <u>' + hDe(f.n) + '</u>' +
+            (st.edita ? '<button class="tnb" type="button" title="Nota para esta cuadrilla" data-k="' + esc(k) + '" data-caso="' + esc(caso) + '" data-fin="' + (fin ? fin.toISOString() : '') + '" data-nota="' + esc(nt ? nt.nota : '') + '">📝</button>' : '') + '</span>' +
+            (c ? '<b class="twc">' + esc(c.wo) + (c.cs ? '<em>' + esc(c.cs) + '</em>' : '') + '</b><small>' + en + '</small>' : '<small class="lb">libre</small>') +
+            (nt ? '<div class="tnota" data-k="' + esc(k) + '">📝 ' + esc(nt.nota) + ' <small>' + hm(new Date(nt.t)) + '</small></div>' : '') + '</div>';
         }).join('') : gu ? '' : '<div class="vacio">Nadie en turno.</div>') + gu + despues(proy) + '</div>';
     };
     var ds = a.ds || [];
@@ -1008,8 +1049,10 @@ body.tv .fcart{font-size:3vw;padding:1.4vw 2.6vw;border-radius:1.4vw}body.tv .fc
   }
   function pintarVivo(primera) {
     clearTimeout(st.vivoT);
+    if (st.editandoNota && !primera) { st.vivoT = setTimeout(pintarVivo, 15000); return; }
     if (primera) $('wrap').innerHTML = '<div class="c full"><div class="vacio">Cargando los casos abiertos…</div></div>';
-    leerVivo().then(function (j) {
+    Promise.all([leerVivo(), leerNotas()]).then(function (rr) {
+      var j = rr[0]; st.notas = rr[1] || {};
       if (st.vista !== 'vivo') return;
       var ahora = Date.now(), act = fecha(j.actualizado), viejo = !act || ahora - act > 10 * 60000;
       $('act').innerHTML = act ? (viejo ? '⚠️ Sin datos nuevos desde las ' + hm(act) + (ddmm(act) !== ddmm(new Date()) ? ' del ' + ddmm(act) : '') + ' · se actualiza solo'
