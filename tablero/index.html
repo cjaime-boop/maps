@@ -744,6 +744,8 @@ body.tv .fcart{font-size:3vw;padding:1.4vw 2.6vw;border-radius:1.4vw}body.tv .fc
   }
   // Post 19:00 (GPON): solo de 19 a 7. Cuenta lo que entró desde las 19 de esta noche; a partir de las 7 ya es horario y no se muestra.
   // GPON sin atender, de P3 para abajo, que entró desde las 19 de esta noche (como /status); de 7 a 19 no aplica
+  // de 19 a 24 los casos de la noche son "Para mañana"; pasada la medianoche, "Para las 7"
+  function paraCuando() { return new Date().getHours() < 7 ? 'Para las 7' : 'Para mañana'; }
   function post19(c) {
     if (c.proyecto !== 'GPON' || c.estado !== 'sin' || String(c.prio) === '1' || String(c.prio) === '2') return false;
     var t = c.ab || fecha(c.abierto), ini = inicioNoche(); return !!t && !!ini && new Date(t) >= ini;
@@ -1104,7 +1106,7 @@ body.tv .fcart{font-size:3vw;padding:1.4vw 2.6vw;border-radius:1.4vw}body.tv .fc
         var motTxt = Object.keys(mot).sort(function (a, b) { return mot[b] - mot[a]; }).map(function (m) { return mot[m] + ' ' + esc(m); }).join(' · ');
         vps += '<div class="c vp"><h3>' + pr[1] + ' ' + pr[0] + ' <span style="font-weight:400;font-size:13px;color:#64748b">· ' + xs.length + (xs.length === 1 ? ' abierto' : ' abiertos') + (xs.length ? '' : ' 😴') + '</span></h3>' +
           '<div class="lay"><div class="hero' + (nC ? '' : ' cero') + '"' + (nC ? '' : ' style="opacity:.55"') + '><small>▶️ En curso</small><b>' + nC + '</b><i>' + (cnt.camino ? cnt.camino + ' en camino' : '&nbsp;') + '</i></div>' +
-          '<div class="lst' + (nNoche ? ' l4' : '') + '">' + fila('⏳ Sin atender', nSin, '#fee2e2', '#991b1b', subSin, true) + (nNoche ? fila('🌙 Para mañana', nNoche, '#e0e7ff', '#3730a3', 'post 19:00') : '') + fila('⏸️ Pausados', cnt.pausado || 0, '#fef3c7', '#92400e') +
+          '<div class="lst' + (nNoche ? ' l4' : '') + '">' + fila('⏳ Sin atender', nSin, '#fee2e2', '#991b1b', subSin, true) + (nNoche ? fila('🌙 ' + paraCuando(), nNoche, '#e0e7ff', '#3730a3', 'post 19:00') : '') + fila('⏸️ Pausados', cnt.pausado || 0, '#fef3c7', '#92400e') +
           fila('🔍 Verificación', nV, '#f1f5f9', '#475569', cnt.aceptado ? cnt.aceptado + (cnt.aceptado === 1 ? ' aceptado' : ' aceptados') : '') + '</div></div>' +
           '<div class="hoyb"><div style="background:#f1f5f9;color:#334155"><span>📥 Ingresados hoy</span><b>' + nI + '</b></div>' +
           '<div style="background:#e0f2fe;color:#075985"><span>✅ Resueltos hoy</span><b>' + nR + '</b></div>' +
@@ -1122,7 +1124,7 @@ body.tv .fcart{font-size:3vw;padding:1.4vw 2.6vw;border-radius:1.4vw}body.tv .fc
                 (c.vence && c.vence < ahora ? ' <small>hace ' + dur((ahora - c.vence) / 60000) + '</small>' : '')
               : c.sla.pausado ? '<span class="pill" style="background:#f1f5f9;color:#475569">en pausa</span>'
               : c.vence ? '<span class="pill" style="background:' + (c.vence - ahora < 36e5 ? '#fef3c7;color:#92400e' : '#dcfce7;color:#166534') + '">vence ' + (ddmm(c.vence) !== ddmm(new Date()) ? ddmm(c.vence) + ' ' : '') + hm(c.vence) + '</span> <small>en ' + dur((c.vence - ahora) / 60000) + '</small>' : '<small>—</small>';
-            return '<tr><td><b>' + esc(c.wo || '') + '</b>' + (c.cs ? '<br><small>' + esc(c.cs) + '</small>' : '') + '</td><td>' + prioNom(c.prio) + '</td><td>' + esc(c.ci || '') + '</td><td>' + (post19(c) ? '<span class="chip" style="background:#e0e7ff;color:#3730a3">🌙 Para mañana</span>' : chip(c.estado)) + (c.estado === 'curso' || c.estado === 'camino' || (c.estado === 'pausado' && /bofo/i.test(c.motivo || '')) ? ' ' + celdaCuad(j, c) : '') +
+            return '<tr><td><b>' + esc(c.wo || '') + '</b>' + (c.cs ? '<br><small>' + esc(c.cs) + '</small>' : '') + '</td><td>' + prioNom(c.prio) + '</td><td>' + esc(c.ci || '') + '</td><td>' + (post19(c) ? '<span class="chip" style="background:#e0e7ff;color:#3730a3">🌙 ' + paraCuando() + '</span>' : chip(c.estado)) + (c.estado === 'curso' || c.estado === 'camino' || (c.estado === 'pausado' && /bofo/i.test(c.motivo || '')) ? ' ' + celdaCuad(j, c) : '') +
               (post19(c) ? '<br><small>entró post 19:00</small>' : '') +
               (c.estado === 'pausado' && c.motivo ? '<br><small>' + esc(c.motivo) + (/bofo/i.test(c.motivo) ? ' · <b style="color:#166534">cuadrilla en sitio</b>' : '') + '</small>' : '') + '</td><td>' + (c.ab ? dur((ahora - c.ab) / 60000) + '<br><small>' + ddmm(c.ab) + ' ' + hm(c.ab) + '</small>' : '') + '</td><td>' + sla + '</td></tr>';
           }).join('') + '</table></div></div>';
