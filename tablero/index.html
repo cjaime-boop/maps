@@ -41,6 +41,8 @@ svg{display:block;width:100%;height:auto}
 .hero{border-radius:14px;padding:14px 16px;background:#dcfce7;color:#166534;display:flex;flex-direction:column;justify-content:center}
 .hero small{font-size:14px;font-weight:700}.hero b{font-size:64px;line-height:1;margin:6px 0 4px}.hero i{font-style:normal;font-size:13px}
 .lst{display:flex;flex-direction:column;gap:8px}.lst div{display:flex;align-items:center;justify-content:space-between;border-radius:10px;padding:8px 12px;font-size:13.5px;font-weight:600}
+.lst.l4{gap:6px}.lst.l4 div{padding:4px 12px}.lst.l4 b{font-size:19px}.lst.l4 small{display:inline!important;margin:0 0 0 4px!important}
+#tv .lst.l4 div{padding:.5vw 1.3vw}#tv .lst.l4 b{font-size:3vw}
 .lst b{font-size:22px}.lst .cero{opacity:.45}
 .hoyb{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}.hoyb div{border-radius:10px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:600}.hoyb b{font-size:22px}
 .kv{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:12px}.kv div{border-radius:12px;padding:10px 12px}.kv small{display:block;font-size:12px;font-weight:600}
@@ -1102,7 +1104,7 @@ body.tv .fcart{font-size:3vw;padding:1.4vw 2.6vw;border-radius:1.4vw}body.tv .fc
         var motTxt = Object.keys(mot).sort(function (a, b) { return mot[b] - mot[a]; }).map(function (m) { return mot[m] + ' ' + esc(m); }).join(' · ');
         vps += '<div class="c vp"><h3>' + pr[1] + ' ' + pr[0] + ' <span style="font-weight:400;font-size:13px;color:#64748b">· ' + xs.length + (xs.length === 1 ? ' abierto' : ' abiertos') + (xs.length ? '' : ' 😴') + '</span></h3>' +
           '<div class="lay"><div class="hero' + (nC ? '' : ' cero') + '"' + (nC ? '' : ' style="opacity:.55"') + '><small>▶️ En curso</small><b>' + nC + '</b><i>' + (cnt.camino ? cnt.camino + ' en camino' : '&nbsp;') + '</i></div>' +
-          '<div class="lst">' + fila('⏳ Sin atender', nSin, '#fee2e2', '#991b1b', subSin, true) + (nNoche ? fila('🌙 Para mañana', nNoche, '#e0e7ff', '#3730a3', 'entraron post 19:00', true) : '') + fila('⏸️ Pausados', cnt.pausado || 0, '#fef3c7', '#92400e') +
+          '<div class="lst' + (nNoche ? ' l4' : '') + '">' + fila('⏳ Sin atender', nSin, '#fee2e2', '#991b1b', subSin, true) + (nNoche ? fila('🌙 Para mañana', nNoche, '#e0e7ff', '#3730a3', 'post 19:00') : '') + fila('⏸️ Pausados', cnt.pausado || 0, '#fef3c7', '#92400e') +
           fila('🔍 Verificación', nV, '#f1f5f9', '#475569', cnt.aceptado ? cnt.aceptado + (cnt.aceptado === 1 ? ' aceptado' : ' aceptados') : '') + '</div></div>' +
           '<div class="hoyb"><div style="background:#f1f5f9;color:#334155"><span>📥 Ingresados hoy</span><b>' + nI + '</b></div>' +
           '<div style="background:#e0f2fe;color:#075985"><span>✅ Resueltos hoy</span><b>' + nR + '</b></div>' +
