@@ -741,6 +741,11 @@ body.tv .fcart{font-size:3vw;padding:1.4vw 2.6vw;border-radius:1.4vw}body.tv .fc
       it('En mano', c.enMano, c.enManoTxt && c.enManoTxt !== String(c.enMano) ? esc(c.enManoTxt) : '') + '</div></div>';
   }
   // Post 19:00 (GPON): solo de 19 a 7. Cuenta lo que entró desde las 19 de esta noche; a partir de las 7 ya es horario y no se muestra.
+  // GPON sin atender, de P3 para abajo, que entró desde las 19 de esta noche (como /status); de 7 a 19 no aplica
+  function post19(c) {
+    if (c.proyecto !== 'GPON' || c.estado !== 'sin' || String(c.prio) === '1' || String(c.prio) === '2') return false;
+    var t = c.ab || fecha(c.abierto), ini = inicioNoche(); return !!t && !!ini && new Date(t) >= ini;
+  }
   function inicioNoche() {
     var a = new Date(), h = a.getHours();
     if (h >= 7 && h < 19) return null;
@@ -1117,6 +1122,7 @@ body.tv .fcart{font-size:3vw;padding:1.4vw 2.6vw;border-radius:1.4vw}body.tv .fc
               : c.sla.pausado ? '<span class="pill" style="background:#f1f5f9;color:#475569">en pausa</span>'
               : c.vence ? '<span class="pill" style="background:' + (c.vence - ahora < 36e5 ? '#fef3c7;color:#92400e' : '#dcfce7;color:#166534') + '">vence ' + (ddmm(c.vence) !== ddmm(new Date()) ? ddmm(c.vence) + ' ' : '') + hm(c.vence) + '</span> <small>en ' + dur((c.vence - ahora) / 60000) + '</small>' : '<small>—</small>';
             return '<tr><td><b>' + esc(c.wo || '') + '</b>' + (c.cs ? '<br><small>' + esc(c.cs) + '</small>' : '') + '</td><td>' + prioNom(c.prio) + '</td><td>' + esc(c.ci || '') + '</td><td>' + chip(c.estado) + (c.estado === 'curso' || c.estado === 'camino' || (c.estado === 'pausado' && /bofo/i.test(c.motivo || '')) ? ' ' + celdaCuad(j, c) : '') +
+              (post19(c) ? '<br><small style="color:#991b1b">🌙 post 19:00</small>' : '') +
               (c.estado === 'pausado' && c.motivo ? '<br><small>' + esc(c.motivo) + (/bofo/i.test(c.motivo) ? ' · <b style="color:#166534">cuadrilla en sitio</b>' : '') + '</small>' : '') + '</td><td>' + (c.ab ? dur((ahora - c.ab) / 60000) + '<br><small>' + ddmm(c.ab) + ' ' + hm(c.ab) + '</small>' : '') + '</td><td>' + sla + '</td></tr>';
           }).join('') + '</table></div></div>';
       });
