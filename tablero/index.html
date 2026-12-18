@@ -173,6 +173,7 @@ body.tv .fcart{font-size:3vw;padding:1.4vw 2.6vw;border-radius:1.4vw}body.tv .fc
 .tnb{border:0;background:none;cursor:pointer;font-size:12px;opacity:0;margin-left:4px;padding:0 2px;transition:opacity .15s}.tf:hover .tnb{opacity:.75}.tnb:hover{opacity:1!important}
 .tnota{grid-column:2/-1;margin:-2px 0 2px;font-size:12px;color:#92400e;background:#fffbeb;border-radius:6px;padding:3px 8px;width:fit-content;max-width:100%}.tnota small{color:#b45309;opacity:.7;font-size:10.5px;margin-left:4px}
 .tnin{grid-column:2/-1}.tnin input{width:100%;box-sizing:border-box;border:1px solid #f59e0b;border-radius:6px;padding:4px 8px;font:12.5px inherit;outline:none}
+th.ord{cursor:pointer;user-select:none;white-space:nowrap}th.ord:hover{color:#1e3a5f}th.ord:after{content:attr(data-ord);font-size:10px;margin-left:4px;color:#2563eb}
 </style></head><body>
 <div id="tv"><div class="tvh"><div><img src="../icono.png" alt=""><span>En vivo</span></div><div class="tvr"><small id="tvact"></small><b id="tvhora"></b><button id="tvx" title="Salir de pantalla completa (Esc)">✕</button></div></div><div class="tvg" id="tvg"></div></div>
 <div id="login" hidden><h2>📊 Tablero Mobisond</h2><p>Escribí la contraseña del tablero.</p>
@@ -1336,6 +1337,58 @@ body.tv .fcart{font-size:3vw;padding:1.4vw 2.6vw;border-radius:1.4vw}body.tv .fc
       };
     };
     pintar();
+  })();
+  // ---------- ⇅ ordenar cualquier lista: tocar el título de una columna ordena (otra vez: al revés; tercera: como venía).
+  // El orden elegido se mantiene cuando el tablero se actualiza solo. No aplica a la grilla por hora (.gri).
+  (function () {
+    st.orden = {};
+    try { st.orden = JSON.parse(localStorage.getItem('tab_orden') || '{}') || {}; } catch (e) {}
+    var PRIO = {emergencia: 1, urgente: 2, alta: 2, moderada: 3, baja: 4};
+    var clave = function (t) { var c = t.closest('.c'), h = c && c.querySelector('h3'); return (h ? h.textContent.trim() : '') + '|' + (t.rows[0] ? t.rows[0].textContent.replace(/[▲▼]/g, '') : ''); };
+    var cab = function (t) { var f = t.rows[0]; return f && f.querySelector('th') && !t.classList.contains('gri') ? f : null; };
+    var valor = function (td) {
+      if (!td) return null;
+      var x = td.innerText.trim(), m;
+      if (!x || /^[—–-]$/.test(x)) return null;
+      var pr = PRIO[x.split(/\s/)[0].toLowerCase()]; if (pr) return pr;
+      if ((m = x.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s+(\d{1,2}):(\d{2})/))) {
+        var y = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : new Date().getFullYear();
+        return new Date(y, m[2] - 1, +m[1], +m[4], +m[5]).getTime();
+      }
+      if ((m = x.match(/^(?:(\d+)\s*d\s*)?(?:(\d+)\s*h)?\s*(?:(\d+)\s*min)?/)) && (m[1] || m[2] || m[3])) return (+m[1] || 0) * 1440 + (+m[2] || 0) * 60 + (+m[3] || 0);
+      if ((m = x.match(/^(\d{1,2}):(\d{2})$/))) return +m[1] * 60 + +m[2];
+      if ((m = x.replace(',', '.').match(/^-?\d+(\.\d+)?/))) return parseFloat(m[0]);
+      return x.toLowerCase();
+    };
+    var aplicar = function (t) {
+      var f = cab(t); if (!f) return;
+      var k = clave(t), o = st.orden[k];
+      [].forEach.call(f.cells, function (th, i) {
+        th.classList.add('ord'); th.dataset.ord = o && o.i === i ? (o.d > 0 ? '▲' : '▼') : '';
+      });
+      var filas = [].slice.call(t.rows, 1);
+      if (!t._orig) t._orig = filas.slice();
+      var lista = o ? filas.slice().sort(function (a, b) {
+        var va = valor(a.cells[o.i]), vb = valor(b.cells[o.i]);
+        if (va === null && vb === null) return 0; if (va === null) return 1; if (vb === null) return -1;
+        if (typeof va !== typeof vb) { va = String(va); vb = String(vb); }
+        var inv = /hace/i.test(f.cells[o.i] ? f.cells[o.i].textContent : '') ? -1 : 1;   // "Abierto hace": de menos a más tiempo
+        return (typeof va === 'number' ? va - vb : va.localeCompare(vb, 'es')) * o.d * inv;
+      }) : t._orig.filter(function (r) { return r.parentNode; });
+      var padre = filas.length ? filas[0].parentNode : null; if (!padre) return;
+      lista.forEach(function (r) { padre.appendChild(r); });
+    };
+    var todas = function () { obs.disconnect(); document.querySelectorAll('#wrap table').forEach(aplicar); obs.observe($('wrap'), {childList: true, subtree: true}); };
+    var obs = new MutationObserver(function () { clearTimeout(obs.t); obs.t = setTimeout(todas, 0); });
+    obs.observe($('wrap'), {childList: true, subtree: true});
+    document.addEventListener('click', function (ev) {
+      var th = ev.target.closest && ev.target.closest('#wrap th.ord'); if (!th) return;
+      var t = th.closest('table'), k = clave(t), i = th.cellIndex, o = st.orden[k];
+      st.orden[k] = !o || o.i !== i ? {i: i, d: 1} : o.d > 0 ? {i: i, d: -1} : undefined;
+      if (!st.orden[k]) delete st.orden[k];
+      try { localStorage.setItem('tab_orden', JSON.stringify(st.orden)); } catch (e) {}
+      t._orig = null; todas();
+    });
   })();
   $('entrar').onclick = function () { arrancar($('pass').value); };
   // ---------- 👀: cada tablero a la vista avisa que está mirando; con la clave de edición se ve cuántos miran en solo lectura
