@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Mobisond · Avisador
 // @namespace    mobisond
-// @version      3.84
+// @version      3.85
 // @description  Avisa los casos nuevos (celular, campana y grupo de Telegram), los Lineales sin notas hace 25 min, los SLA y los aceptados; comandos del bot (/status, /bandeja, /autoasignar…); dispenser de la semana, racha sin vencidos y mensajes en casos pausados.
 // @match        https://*.service-now.com/*
 // @grant        GM_xmlhttpRequest
@@ -15,6 +15,7 @@
 // @connect      ntfy.sh
 // @connect      api.telegram.org
 // @connect      supabase.co
+// @connect      api.open-meteo.com
 // @updateURL    https://cjaime-boop.github.io/maps/scripts/avisador.user.js
 // @downloadURL  https://cjaime-boop.github.io/maps/scripts/avisador.user.js
 // @run-at       document-idle
@@ -800,6 +801,26 @@
   // ---- 📌 BANDEJA FIJADA: un mensaje fijado arriba del grupo con Lineales y GPON (total y sin atender) y el detalle por
   // estado. El bot lo edita en silencio cuando cambian los números (y cada 10 min para la hora). Si no hay mensaje fijado
   // del bot, lo crea y lo fija. Todos los días a las 7 lo manda de nuevo y borra el viejo. Para fijar, el bot tiene que ser administrador del grupo.
+  // ---- 🌦️ clima para el mensaje fijado (Open-Meteo, gratis y sin clave): emoji + temperatura de CABA, se refresca cada 15 min
+  function climaFijado() {
+    var c = GM_getValue('clima', null), ahora = Date.now();
+    if ((!c || ahora - c.t > 15 * 60000) && !climaFijado.pidiendo) {
+      climaFijado.pidiendo = true;
+      GM_xmlhttpRequest({method: 'GET', timeout: 10000,
+        url: 'https://api.open-meteo.com/v1/forecast?latitude=-34.61&longitude=-58.44&current=temperature_2m,weather_code,is_day&timezone=America%2FArgentina%2FBuenos_Aires',
+        onload: function (r) {
+          climaFijado.pidiendo = false;
+          try {
+            var j = JSON.parse(r.responseText).current, w = j.weather_code, dia = j.is_day === 1;
+            var e = w === 0 ? (dia ? '☀️' : '🌙') : w <= 2 ? (dia ? '🌤️' : '☁️') : w === 3 ? '☁️' : w === 45 || w === 48 ? '🌫️' :
+                    w >= 95 ? '⛈️' : (w >= 51 && w <= 57) ? '🌦️' : (w >= 61 && w <= 67) || (w >= 80 && w <= 82) ? '🌧️' : (w >= 71 && w <= 77) || w === 85 || w === 86 ? '🌨️' : '🌡️';
+            GM_setValue('clima', {t: Date.now(), txt: e + ' ' + Math.round(j.temperature_2m) + '°'});
+          } catch (x) { botLog('clima: ' + x.message); }
+        },
+        onerror: function () { climaFijado.pidiendo = false; }, ontimeout: function () { climaFijado.pidiendo = false; }});
+    }
+    return c && ahora - c.t < 2 * 3600000 ? c.txt : '';     // si hace más de 2 h que no se pudo leer, no se muestra
+  }
   function textoFijado(todos, prox) {
     var res = [], det = [];
     ['Lineales', 'GPON'].forEach(function (pr) {
@@ -826,7 +847,8 @@
     });
     // la línea corta y después un "relleno" invisible (caracteres en blanco): en la barrita del grupo solo entra la línea
     // corta; el detalle queda más abajo, en el mensaje abierto
-    return {clave: res.concat(det).join('\n'), html: res.join('  │  ') + '\n' + new Array(121).join('\u2800') + '\n' + det.join('\n') +
+    var cl = climaFijado();
+    return {clave: cl + '|' + res.concat(det).join('\n'), html: (cl ? cl + '  │  ' : '') + res.join('  │  ') + '\n' + new Array(121).join('\u2800') + '\n' + det.join('\n') +
       '\n\n<i>🔄 Actualizado ' + hhmm(Date.now()) + ' · detalle: /bandeja</i>'};
   }
   function actualizarFijado(todos) {
