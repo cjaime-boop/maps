@@ -11,8 +11,9 @@ body{margin:0;min-height:100vh;color:#fff;font-family:"Segoe UI",Inter,system-ui
 h1{font-size:clamp(30px,6vw,52px);margin:.2em 0 .1em;line-height:1.05;background:linear-gradient(180deg,#fff6d0,var(--oro) 45%,var(--oro2));-webkit-background-clip:text;background-clip:text;color:transparent}
 p{color:#d8d2c0;font-size:17px;margin:.4em 0}
 form{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:26px auto 8px;max-width:520px}
-input{flex:1 1 240px;font-size:18px;padding:14px 16px;border-radius:12px;border:1px solid rgba(245,197,66,.5);background:rgba(255,255,255,.06);color:#fff;outline:none}
-input:focus{border-color:var(--oro);box-shadow:0 0 0 3px rgba(245,197,66,.25)}
+select{flex:1 1 240px;font-size:18px;appearance:none;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,#f5c542 50%),linear-gradient(135deg,#f5c542 50%,transparent 50%);background-position:calc(100% - 22px) 50%,calc(100% - 16px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding:14px 16px;border-radius:12px;border:1px solid rgba(245,197,66,.5);background:rgba(255,255,255,.06);color:#fff;outline:none}
+select option{color:#000}
+select:focus{border-color:var(--oro);box-shadow:0 0 0 3px rgba(245,197,66,.25)}
 button,.btn{font:700 17px/1 inherit;font-family:inherit;padding:14px 20px;border-radius:12px;border:0;background:linear-gradient(180deg,#ffe08a,var(--oro) 50%,var(--oro2));color:#2b1d00;cursor:pointer;text-decoration:none;display:inline-block}
 .btn.sec{background:rgba(255,255,255,.08);color:#f3e7c0;border:1px solid rgba(245,197,66,.4)}
 #msg{min-height:24px;color:#ffb4a8}
@@ -25,9 +26,12 @@ a.volver{color:#cbb26a}
 </style></head><body>
 <div class="trofeo">🏆</div>
 <h1>Gran Dispenser de Oro 2026</h1>
-<p>Poné tu nombre y llevate tu diploma con tu Dispenser Recap 2026.</p>
+<p>Elegí tu nombre y llevate tu diploma con tu Dispenser Recap 2026.</p>
 <form id="f" autocomplete="off">
-  <input id="nom" placeholder="Tu nombre o apodo" aria-label="Tu nombre o apodo">
+  <select id="nom" aria-label="Tu nombre">
+    <option value="">¿Quién sos?</option>
+    <option>Chino</option><option>Edu</option><option>Hugo</option><option>Ivo</option><option>Marcos</option><option>Mati</option><option>Santi</option>
+  </select>
   <button type="submit">Ver mi diploma</button>
 </form>
 <div id="msg"></div>
@@ -45,22 +49,6 @@ a.volver{color:#cbb26a}
 <div class="chico">Mobisond · Lineales y GPON · 2026</div>
 <script>
 {
-  const P = {
-    Chino:  ['chino','carlos','jaime','carlos jaime'],
-    Hugo:   ['hugo','maximo','suanno','maximo suanno'],
-    Mati:   ['mati','matias','frencini','matias frencini'],
-    Edu:    ['edu','eduardo','rolon','eduardo rolon'],
-    Marcos: ['marcos','gonzalvez','marcos gonzalvez'],
-    Ivo:    ['ivo','ivan','carabajal','ivan carabajal'],
-    Santi:  ['santi','santiago','sauco','santiago sauco']
-  };
-  const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
-  const buscar = t => {
-    const n = norm(t); if (!n) return null;
-    for (const k in P) if (P[k].includes(n)) return k;
-    for (const k in P) if (P[k].some(a => n.split(' ').includes(a))) return k;
-    return null;
-  };
   const $ = id => document.getElementById(id);
   const mostrar = k => {
     $('msg').textContent = '';
@@ -72,11 +60,12 @@ a.volver{color:#cbb26a}
   };
   $('f').addEventListener('submit', e => {
     e.preventDefault();
-    const k = buscar($('nom').value);
-    if (k) mostrar(k); else $('msg').textContent = 'No te encuentro 🤔 Probá con tu nombre o tu apodo.';
+    const k = $('nom').value;
+    if (k) mostrar(k); else $('msg').textContent = 'Elegí tu nombre de la lista 👆';
   });
+  $('nom').addEventListener('change', () => { if ($('nom').value) mostrar($('nom').value); });
   $('otro').addEventListener('click', e => {
-    e.preventDefault(); $('res').style.display = 'none'; $('f').style.display = 'flex'; $('nom').value = ''; $('nom').focus();
+    e.preventDefault(); $('res').style.display = 'none'; $('f').style.display = 'flex'; $('nom').value = '';
   });
 }
 </script>
