@@ -127,6 +127,7 @@ function pintar(){
   document.querySelector('.pie').style.display = s.k === 'diploma' ? 'none' : '';
   if (s.k === 'numeros') [].forEach.call(document.querySelectorAll('.nums div'), function (d, k) { setTimeout(function () { d.classList.add('ver'); contar(d.querySelector('b')); }, 300 + k * 450); });
   if (s.k === 'arranca') setTimeout(function () { confeti(true); }, 250);
+  if (s.k === 'cierre') setTimeout(function () { confeti(true); }, 250);
   if (s.k === 'nominados') [].forEach.call(document.querySelectorAll('.noms div'), function (d, k) { setTimeout(function () { d.classList.add('ver'); }, 300 + k * 350); });
   if (s.k === 'diploma') { $('paso').textContent = ''; $('nom').addEventListener('change', function () { verDiploma(this.value); }); }
 }
@@ -156,7 +157,6 @@ function avanzar(){
   if (ocupado) return;
   var s = pasos[i];
   if (s.k === 'premio' && !revelado) { revelado = true; ocupado = true; redoble(1600); setTimeout(function(){ ocupado = false; $('sobre').style.display = 'none'; $('gan').classList.add('ver'); $('placa').textContent = s.p.g; $('copa').classList.add('ok'); confeti(); }, 1600); return; }
-  if (s.k === 'cierre' && !revelado) { revelado = true; confeti(true); return; }
   if (s.k === 'final' && !revelado) { revelado = true; ocupado = true; redoble(2600);
     setTimeout(function(){ $('pd3').classList.add('ver'); }, 600); setTimeout(function(){ $('pd2').classList.add('ver'); }, 1500);
     setTimeout(function(){ ocupado = false; $('sobre').style.display = 'none'; $('pd1').classList.add('ver'); confeti(true); }, 2600); return; }
