@@ -1090,7 +1090,10 @@ th.ord{cursor:pointer;user-select:none;white-space:nowrap}th.ord:hover{color:#1e
         xs.forEach(function (c) { cnt[c.estado] = (cnt[c.estado] || 0) + 1; });
         var ven = xs.filter(function (c) { return c.sla && c.sla.vencido; }).length;
         // lo que importa: en curso (con los que van en camino) y pausados; el total queda chico
-        var nC = (cnt.curso || 0) + (cnt.camino || 0), nV = (cnt.verif || 0) + (cnt.aceptado || 0);
+        // pausado por Validación BOFO = la cuadrilla sigue en sitio: cuenta como En curso, no como Pausado
+        var nBofo = xs.filter(function (c) { return c.estado === 'pausado' && /bofo/i.test(c.motivo || ''); }).length;
+        var nC = (cnt.curso || 0) + (cnt.camino || 0) + nBofo, nV = (cnt.verif || 0) + (cnt.aceptado || 0);
+        var subC = [cnt.camino ? cnt.camino + ' en camino' : '', nBofo ? nBofo + ' en validación BOFO' : ''].filter(Boolean).join(' · ');
         // GPON, como /status: los sin atender de P3 para abajo que entraron desde las 19 de esta noche quedan "para mañana":
         // no cuentan en Sin atender y van en su propio recuadro (de 7 a 19 no aplica)
         var nNoche = xs.filter(post19).length, nSin = (cnt.sin || 0) - nNoche;
@@ -1106,8 +1109,8 @@ th.ord{cursor:pointer;user-select:none;white-space:nowrap}th.ord:hover{color:#1e
         var mot = {}; xs.forEach(function (c) { if (c.estado === 'pausado') { var m = (c.motivo || 'sin motivo').trim(); mot[m] = (mot[m] || 0) + 1; } });
         var motTxt = Object.keys(mot).sort(function (a, b) { return mot[b] - mot[a]; }).map(function (m) { return mot[m] + ' ' + esc(m); }).join(' · ');
         vps += '<div class="c vp"><h3>' + pr[1] + ' ' + pr[0] + ' <span style="font-weight:400;font-size:13px;color:#64748b">· ' + xs.length + (xs.length === 1 ? ' abierto' : ' abiertos') + (xs.length ? '' : ' 😴') + '</span></h3>' +
-          '<div class="lay"><div class="hero' + (nC ? '' : ' cero') + '"' + (nC ? '' : ' style="opacity:.55"') + '><small>▶️ En curso</small><b>' + nC + '</b><i>' + (cnt.camino ? cnt.camino + ' en camino' : '&nbsp;') + '</i></div>' +
-          '<div class="lst' + (nNoche ? ' l4' : '') + '">' + fila('⏳ Sin atender', nSin, '#fee2e2', '#991b1b', subSin, true) + (nNoche ? fila('🌙 ' + paraCuando(), nNoche, '#e0e7ff', '#3730a3', 'post 19:00') : '') + fila('⏸️ Pausados', cnt.pausado || 0, '#fef3c7', '#92400e') +
+          '<div class="lay"><div class="hero' + (nC ? '' : ' cero') + '"' + (nC ? '' : ' style="opacity:.55"') + '><small>▶️ En curso</small><b>' + nC + '</b><i>' + (subC || '&nbsp;') + '</i></div>' +
+          '<div class="lst' + (nNoche ? ' l4' : '') + '">' + fila('⏳ Sin atender', nSin, '#fee2e2', '#991b1b', subSin, true) + (nNoche ? fila('🌙 ' + paraCuando(), nNoche, '#e0e7ff', '#3730a3', 'post 19:00') : '') + fila('⏸️ Pausados', (cnt.pausado || 0) - nBofo, '#fef3c7', '#92400e') +
           fila('🔍 Verificación', nV, '#f1f5f9', '#475569', cnt.aceptado ? cnt.aceptado + (cnt.aceptado === 1 ? ' aceptado' : ' aceptados') : '') + '</div></div>' +
           '<div class="hoyb"><div style="background:#f1f5f9;color:#334155"><span>📥 Ingresados hoy</span><b>' + nI + '</b></div>' +
           '<div style="background:#e0f2fe;color:#075985"><span>✅ Resueltos hoy</span><b>' + nR + '</b></div>' +
