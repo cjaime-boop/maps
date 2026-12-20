@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Mobisond · Avisador
 // @namespace    mobisond
-// @version      3.84
+// @version      3.85
 // @description  Avisa los casos nuevos (celular, campana y grupo de Telegram), los Lineales sin notas hace 25 min, los SLA y los aceptados; comandos del bot (/status, /bandeja, /autoasignar…); dispenser de la semana, racha sin vencidos y mensajes en casos pausados.
 // @match        https://*.service-now.com/*
 // @grant        GM_xmlhttpRequest
@@ -3373,6 +3373,28 @@
   }
   setTimeout(subirTablero, 60000);
   setInterval(subirTablero, 15 * 60000);
+
+  // ---------------------------------------------------------------- 🏆 premios Gran Dispenser de Oro 2026
+  // Un solo mensaje al grupo el domingo 20/12/2026 a las 20:01 (si a esa hora no había ninguna PC, sale apenas se conecte una, hasta las 23:59).
+  // Supabase decide qué PC lo manda, así sale una sola vez.
+  var PREMIOS_DESDE = new Date(2026, 11, 20, 20, 1), PREMIOS_HASTA = new Date(2026, 11, 20, 23, 59);
+  function anunciarPremios() {
+    var ahora = new Date();
+    if (ahora < PREMIOS_DESDE || ahora > PREMIOS_HASTA) return;
+    if (window.top !== window.self || !hayGrupo() || GM_getValue('premios2026', false)) return;
+    GM_setValue('premios2026', true);
+    sbRpc('bot_reclamar', {p_aviso: 'premios:2026', p_pc: pcId()}).then(function (gano) {
+      if (gano === false) return;
+      tg('sendMessage', {chat_id: GM_getValue('tg_chat'), parse_mode: 'HTML', disable_web_page_preview: false, text:
+        '🏆 <b>GRAN DISPENSER DE ORO 2026</b> 🏆\n\n' +
+        'Se termina el año y llegó la hora de los premios 🎉\n' +
+        '<b>21 premios</b>, 7 nominados y un solo Gran Dispenser de Oro.\n\n' +
+        '🎬 Mirá la ceremonia completa:\nhttps://cjaime-boop.github.io/maps/premios/\n\n' +
+        '📜 Al final elegí tu nombre y llevate tu diploma con tu <b>Dispenser Recap 2026</b> (PDF o imagen).\n\n' +
+        '¡Gracias por este año, equipo! 🥂'});
+    }).catch(function () { GM_setValue('premios2026', false); });
+  }
+  setInterval(anunciarPremios, 30000);
 
   // ---------------------------------------------------------------- materiales por WO
   // Cada 30 min (una sola PC, Supabase decide cuál) lee las descargas de materiales de las WOT de Lineales y GPON
