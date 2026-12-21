@@ -49,6 +49,7 @@ h1{font-size:calc(var(--u)*5.6);margin:.4em 0 .1em;line-height:1;background:line
 .dip h2{font-size:clamp(26px,3.5vw,48px);margin:.4em 0 .2em;text-shadow:0 0 24px rgba(245,197,66,.6)}
 .acc{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0 22px}
 .acc a{font-weight:700;font-size:17px;padding:13px 20px;border-radius:12px;text-decoration:none;background:rgba(255,255,255,.08);color:#f3e7c0;border:1px solid rgba(245,197,66,.4)}
+.acc a.gdo{background:#0b0906;color:#f5c542;border:1px solid #f5c542;box-shadow:0 0 14px rgba(245,197,66,.5)}
 .acc a:first-child{background:linear-gradient(180deg,#ffe08a,var(--oro) 50%,var(--oro2));color:#2b1d00;border:0}
 .dip img{display:block;width:min(1000px,100%);margin:0 auto 18px;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 
@@ -143,8 +144,9 @@ function verDiploma(k){
   $('res').innerHTML = '<h2>¡Felicitaciones, ' + k + '! 🎉</h2><div class="acc">' +
     '<a href="' + d + 'Diploma_' + k + '.pdf" download="Diploma ' + k + ' 2026.pdf">⬇️ Descargar PDF</a>' +
     '<a href="' + d + k + '_1.jpg" download="Diploma ' + k + ' 2026.jpg">🖼️ Diploma (imagen)</a>' +
-    '<a href="' + d + k + '_2.jpg" download="Recap ' + k + ' 2026.jpg">🖼️ Recap (imagen)</a></div>' +
-    '<img src="' + d + k + '_1.jpg" alt="Diploma de ' + k + '"><img src="' + d + k + '_2.jpg" alt="Recap de ' + k + '">';
+    '<a href="' + d + k + '_2.jpg" download="Recap ' + k + ' 2026.jpg">🖼️ Recap (imagen)</a>' +
+    (k === 'Chino' ? '<a class="gdo" href="' + d + 'Gran_Dispenser_Chino.pdf" download="Gran Dispenser de Oro 2026 - Chino.pdf">🏆 Gran Dispenser de Oro</a>' : '') + '</div>' +
+    (k === 'Chino' ? '<img src="' + d + 'Gran_Dispenser_Chino.jpg" alt="Gran Dispenser de Oro 2026">' : '') + '<img src="' + d + k + '_1.jpg" alt="Diploma de ' + k + '"><img src="' + d + k + '_2.jpg" alt="Recap de ' + k + '">';
   confeti();
 }
 var ac; function redoble(ms){ try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); var t0 = ac.currentTime;
