@@ -923,6 +923,12 @@ th.ord{cursor:pointer;user-select:none;white-space:nowrap}th.ord:hover{color:#1e
     };
     inp.onblur = function () { setTimeout(function () { if (!inp.disabled && document.activeElement !== inp) cerrar(); }, 150); };
   });
+  function borrarNota(k) {
+    st.borrando = st.borrando || {}; if (!st.edita || st.borrando[k]) return; st.borrando[k] = 1;
+    fetch(SB + '/rest/v1/rpc/tab_cuad_nota_guardar', {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'},
+      body: JSON.stringify({p_clave: st.edita, p_cuad: k, p_nota: '', p_caso: '', p_fin: null})})
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) st.notas = j; delete st.borrando[k]; }, function () { delete st.borrando[k]; });
+  }
   function cuadroTurno(j, cs) {
     var a = j.activos || {}, hor = horariosHoy(j), hAhora = new Date().getHours();
     var claves = {}; (j.cuentas || []).forEach(function (c) { claves[normN(c.clave)] = c.proyecto; });
@@ -960,7 +966,9 @@ th.ord{cursor:pointer;user-select:none;white-space:nowrap}th.ord:hover{color:#1e
         (fs.length ? fs.map(function (f) {
           var c = f.c, en = c ? (c.estado === 'pausado' ? 'en sitio' : c.estado === 'camino' ? 'en camino' : 'en curso') : '';
           var k = normN(String(f.n).split(' - ')[0]), caso = c ? c.wo : '', nt = (st.notas || {})[k];
-          if (nt && (nt.caso || '') !== caso) nt = null;            // pasó a otro caso: la nota ya no va
+          // la nota sigue mientras la cuadrilla esté en el mismo caso, aunque lo pause; si agarró OTRO caso, la nota vence
+          // (con la clave de edición se borra también en Supabase, así no vuelve a aparecer cuando quede libre)
+          if (nt && caso && (nt.caso || '') !== caso) { borrarNota(k); nt = null; }
           var fin = finTurno(hor[k]);
           return '<div class="tf"><i class="' + (c ? 'oc' : 'li') + '"></i><span>' + esc(f.n) + ' <u>' + hDe(f.n) + '</u>' +
             (st.edita ? '<button class="tnb" type="button" title="Nota para esta cuadrilla" data-k="' + esc(k) + '" data-caso="' + esc(caso) + '" data-fin="' + (fin ? fin.toISOString() : '') + '" data-nota="' + esc(nt ? nt.nota : '') + '">📝</button>' : '') + '</span>' +
@@ -1064,6 +1072,7 @@ th.ord{cursor:pointer;user-select:none;white-space:nowrap}th.ord:hover{color:#1e
     Promise.all([leerVivo(), leerNotas()]).then(function (rr) {
       var j = rr[0]; st.notas = rr[1] || {};
       if (st.vista !== 'vivo') return;
+      if (st.editandoNota && !primera) { st.vivoT = setTimeout(pintarVivo, 15000); return; }   // escribiendo una nota: no se le borra el renglón
       var ahora = Date.now(), act = fecha(j.actualizado), viejo = !act || ahora - act > 10 * 60000;
       $('act').innerHTML = act ? (viejo ? '⚠️ Sin datos nuevos desde las ' + hm(act) + (ddmm(act) !== ddmm(new Date()) ? ' del ' + ddmm(act) : '') + ' · se actualiza solo'
         : 'En vivo · actualizado ' + hm(act) + ' · se actualiza solo cada minuto') : 'Todavía no hay datos en vivo';
