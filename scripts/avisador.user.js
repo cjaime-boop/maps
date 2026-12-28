@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Mobisond · Avisador
 // @namespace    mobisond
-// @version      3.84
+// @version      3.85
 // @description  Avisa los casos nuevos (celular, campana y grupo de Telegram), los Lineales sin notas hace 25 min, los SLA y los aceptados; comandos del bot (/status, /bandeja, /autoasignar…); dispenser de la semana, racha sin vencidos y mensajes en casos pausados.
 // @match        https://*.service-now.com/*
 // @grant        GM_xmlhttpRequest
@@ -3465,11 +3465,11 @@
   function subirTiempos() {
     if (!hayGrupo() || !soyLider() || sesionCaida()) return;
     var hoy = new Date(), dia = hoy.getFullYear() + '-' + (hoy.getMonth() + 1) + '-' + hoy.getDate();
-    if (GM_getValue('tiempos_dia', '') === dia) return;
-    GM_setValue('tiempos_dia', dia);
-    sbRpc('bot_reclamar', {p_aviso: 'tiempos:' + dia, p_pc: pcId()}).then(function (gano) {
+    if (GM_getValue('tiempos_dia2', '') === dia) return;
+    GM_setValue('tiempos_dia2', dia);
+    sbRpc('bot_reclamar', {p_aviso: 'tiempos2:' + dia, p_pc: pcId()}).then(function (gano) {
       if (gano === false) return;
-      var inicial = !GM_getValue('tiempos_inicial_ok', false), d = new Date(); d.setDate(d.getDate() - 21);
+      var inicial = !GM_getValue('tiempos_inicial_ok', false) || !GM_getValue('tiempos_bofo_ok', false), d = new Date(); d.setDate(d.getDate() - 21);
       var desde = inicial ? TIEMPOS_DESDE : d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
       var q = 'assignment_group.nameSTARTSWITH' + GRUPOS.lineales + '^ORassignment_group.nameSTARTSWITH' + GRUPOS.gpon +
               '^opened_at>=' + desde + ' 03:00:00' + (inicial ? '' : '^ORactive=true');
@@ -3507,10 +3507,15 @@
             return {wot: dv(t, 'number'), wo: dv(t, 'parent') || dv(t, 'number'), proyecto: proyecto(t).toLowerCase(), prio: vl(t, 'priority'),
               abierto: ab, salida: sal, llegada: lle, resuelto: ver, cerrado: /cerrad|closed|complet|resuel/i.test(dv(t, 'state')) ? ce : null,
               libres: pz.filter(function (z) { return !/verificaci/i.test(z.m) && !PAUSA_OCUPADA.test(z.m); }).map(function (z) { return [z.a, z.b]; }),
-              pausas: pz.filter(function (z) { return !/verificaci/i.test(z.m) && (!ver || z.a < ver); }).map(function (z) { return z.m || 'otro'; })};
+              pausas: pz.filter(function (z) { return !/verificaci/i.test(z.m) && (!ver || z.a < ver); }).map(function (z) { return z.m || 'otro'; }),
+              bofo: pz.filter(function (z) { return /bofo/i.test(z.m); }).map(function (z) { return [z.a, z.b]; })};
           }).filter(function (c) { return c.abierto; });
           var envios = []; for (var k = 0; k < casos.length; k += 200) envios.push(casos.slice(k, k + 200));
           return envios.reduce(function (p, lote) { return p.then(function () { return sbRpc('tab_tiempos_guardar', {p_casos: lote}); }); }, Promise.resolve())
+            .then(function () {              // pausas por validación con BOFO (inicio y fin), aparte para no tocar el guardado de siempre
+              return envios.reduce(function (p, lote) { return p.then(function () { return sbRpc('tab_tiempos_bofo', {p_casos: lote.map(function (c) { return {wot: c.wot, bofo: c.bofo}; })}); }); }, Promise.resolve())
+                .then(function () { GM_setValue('tiempos_bofo_ok', true); }, function (e) { botLog('tablero, pausas BOFO: ' + e.message); });
+            })
             .then(function () { return casos.length; });
         });
       }).then(function (n) {

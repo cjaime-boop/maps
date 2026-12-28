@@ -658,7 +658,27 @@ th.ord{cursor:pointer;user-select:none;white-space:nowrap}th.ord:hover{color:#1e
       '<div class="ley"><b style="background:#93c5fd"></b>entraron fuera de una ráfaga &nbsp; <b style="background:#f87171"></b>entraron en una ráfaga</div>' + graf90(dr, 'en ráfaga') +
       '<p style="margin-top:12px"><b>En el período:</b> ' + (rp.length ? rp.length + (rp.length === 1 ? ' ráfaga' : ' ráfagas') + ' · ' + cp + ' de ' + ip + ' casos entraron en una ráfaga (' + (ip ? Math.round(100 * cp / ip) : 0) + '%) · la más grande, ' + Math.max.apply(null, rp.map(function (r) { return r.cs.length; })) + ' casos' : 'ninguna ráfaga.') + '</p>' +
       (rp.length ? '<div class="rfl">' + rp.slice().reverse().slice(0, 12).map(function (r) { var d = new Date(r.ini); return '<div><span>' + DSEM[d.getDay()] + ' ' + ddmm(d) + '</span><span>' + hm(r.ini) + ' a ' + hm(r.fin) + '</span><b>' + r.cs.length + ' casos</b></div>'; }).join('') + (rp.length > 12 ? '<small>y ' + (rp.length - 12) + ' más</small>' : '') + '</div>' : '') + '</div>';
-    return h.replace('<!--RAF-->', hraf);
+    // pausas por validación de tráfico con BOFO, caso por caso (todas las prioridades)
+    var bc = ((st.tiempos || {}).casos || []).filter(function (c) { return c.p === proy && c.ab >= a && c.ab < b && c.bofo && c.bofo.length; }).map(function (c) {
+      var hs = c.bofo.map(function (z) { return z[1] ? (z[1] - z[0]) / 36e5 : 0; });
+      return {c: c, n: c.bofo.length, h: hs.reduce(function (x, y) { return x + y; }, 0), max: Math.max.apply(null, hs), ini: c.bofo[0][0]};
+    }).sort(function (x, y) { return y.h - x.h; });
+    var hayBofo = ((st.tiempos || {}).casos || []).some(function (c) { return c.bofo && c.bofo.length; });
+    var hd2 = function (x) { var v = Math.round(x * 100) / 100; return String(v).replace('.', ','); };
+    var fh = function (t) { if (!t) return '—'; var d = new Date(t); return ddmm(d) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
+    var hbofo = '<div class="c full"><h3>Pausas por validación con BOFO</h3><p>Casos del período que tuvieron al menos una pausa por validación de tráfico con BOFO. La pausa va desde que la cuadrilla pausa la tarea hasta que la retoma. Ordenados por horas en pausa.</p>';
+    if (!hayBofo) hbofo += '<div class="vacio">Todavía no hay datos de pausas con BOFO cargados.</div>';
+    else if (!bc.length) hbofo += '<div class="vacio">Ningún caso del período tuvo pausas con BOFO.</div>';
+    else {
+      var tot = bc.reduce(function (x, y) { return x + y.h; }, 0), ns = bc.reduce(function (x, y) { return x + y.n; }, 0), med = bc.map(function (x) { return x.h; }).sort(function (x, y) { return x - y; })[Math.floor(bc.length / 2)];
+      hbofo += '<p><b>' + bc.length + (bc.length === 1 ? ' caso' : ' casos') + '</b> · ' + ns + (ns === 1 ? ' pausa' : ' pausas') + ' · ' + hd2(tot) + ' h en total · la mitad de los casos, menos de ' + hd2(med) + ' h · ' +
+        bc.filter(function (x) { return x.h > 2; }).length + ' con más de 2 h</p>' +
+        '<div style="overflow:auto;max-height:420px"><table class="mt"><tr><th>WO</th><th>Ingreso</th><th>Prioridad</th><th>Pausas BOFO</th><th>Horas en BOFO</th><th>Pausa más larga (h)</th><th>Primera pausa BOFO</th><th>Pasó a verificación</th></tr>' +
+        bc.map(function (x) { return '<tr' + (x.h > 2 ? ' style="background:#fef2f2"' : '') + '><td><b>' + esc(x.c.wo || '—') + '</b></td><td>' + fh(x.c.ab) + '</td><td>' + prioNom(x.c.prio) + '</td><td>' + x.n + '</td><td' + (x.h > 2 ? ' style="color:#b91c1c;font-weight:700"' : '') + '>' + hd2(x.h) + '</td><td>' + hd2(x.max) + '</td><td>' + fh(x.ini) + '</td><td>' + fh(x.c.res) + '</td></tr>'; }).join('') +
+        '</table></div>';
+    }
+    hbofo += '</div>';
+    return h.replace('<!--RAF-->', hraf + hbofo);
   }
   function grafPerfil(p, unDia) {
     var W = 1180, H = 250, x0 = 40, y1 = 200, cw = (W - x0) / 24, top = Math.max(4, Math.max.apply(null, p.map(function (x) { return Math.max(x.max, x.cuad); })));
