@@ -97,7 +97,7 @@ svg{display:block;width:100%;height:auto}
 body.vigilado:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;box-shadow:inset 0 0 90px 10px rgba(127,29,29,.45);animation:vig 3s infinite ease-in-out}
 @keyframes vig{0%,100%{opacity:.55}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.ojos,.ojos .ojo,body.vigilado:before{animation:none}}
-.seg .simbtn{position:relative;margin-left:7px}.seg .simbtn:before{content:"";position:absolute;left:-4px;top:7px;bottom:7px;width:1px;background:rgba(255,255,255,.3)}.slot.chico{width:auto}
+.seg .simbtn{position:relative;margin-left:7px}.seg .simbtn:before{content:"";position:absolute;left:-4px;top:7px;bottom:7px;width:1px;background:rgba(255,255,255,.3)}.slot.chico{width:auto}.rfl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px;margin-top:8px}.rfl div{display:flex;gap:10px;padding:7px 10px;background:#fef2f2;border-radius:8px;font-size:13px}.rfl div span:first-child{min-width:78px;color:#475569}.rfl b{margin-left:auto;color:#b91c1c}.rfl small{color:#64748b;align-self:center}
 .salir{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:8px;padding:7px 12px;font:600 13px inherit;cursor:pointer}.salir:hover{background:rgba(255,255,255,.28)}
 /* ---- temas de época: se prenden solos según la fecha (ver TEMAS en el script) ---- */
 .top{position:relative;overflow:hidden}
@@ -647,6 +647,17 @@ th.ord{cursor:pointer;user-select:none;white-space:nowrap}th.ord:hover{color:#1e
       var cd = an.cs.filter(function (c) { return c.ab >= x0 && c.ab < x1; });
       dias.push({d: dd, ing: cd.length, tope: cd.filter(function (c) { return c.tope; }).length, ex: hd.filter(function (z) { return z.cuad > 0 && z.n > z.cuad; }).length}); }
     h += '<div class="c full"><h3>Últimos 90 días</h3><p>Casos que entraron cada día. En rojo, los que entraron cuando no había cuadrilla libre (ya había tantos casos en mano como cuadrillas trabajando).</p><div class="ley"><b style="background:#93c5fd"></b>entraron con cuadrilla libre &nbsp; <b style="background:#f87171"></b>entraron sin cuadrilla libre</div>' + graf90(dias) + '</div>';
+    // ráfagas: 5 casos o más que entran dentro de cualquier lapso de 5:30 h
+    var rf = rafagas(an.cs), enR = {}, ahoraR = Date.now();
+    rf.forEach(function (r) { r.cs.forEach(function (c) { enR[c.wo + '|' + c.ab] = 1; }); });
+    var dr = dias.map(function (x) { var x0 = x.d.getTime(), x1 = mas(x.d, 1).getTime(), cd = rafValidos(an.cs).filter(function (c) { return c.ab >= x0 && c.ab < x1; });
+      return {d: x.d, ing: cd.length, tope: cd.filter(function (c) { return enR[c.wo + '|' + c.ab]; }).length}; });
+    var rp = rf.filter(function (r) { return r.ini >= a && r.ini < b; }), ip = rafValidos(cs).length, cp = rp.reduce(function (m, r) { return m + r.cs.length; }, 0);
+    var hm = function (t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
+    h += '<div class="c full"><h3>Ráfagas de casos</h3><p>Cuándo entraron <b>5 casos o más dentro de 5:30 h</b> (en cualquier tramo de 5:30 h, empiece a la hora que empiece). En rojo, los casos que entraron en una ráfaga.</p>' +
+      '<div class="ley"><b style="background:#93c5fd"></b>entraron fuera de una ráfaga &nbsp; <b style="background:#f87171"></b>entraron en una ráfaga</div>' + graf90(dr, 'en ráfaga') +
+      '<p style="margin-top:12px"><b>En el período:</b> ' + (rp.length ? rp.length + (rp.length === 1 ? ' ráfaga' : ' ráfagas') + ' · ' + cp + ' de ' + ip + ' casos entraron en una ráfaga (' + (ip ? Math.round(100 * cp / ip) : 0) + '%) · la más grande, ' + Math.max.apply(null, rp.map(function (r) { return r.cs.length; })) + ' casos' : 'ninguna ráfaga.') + '</p>' +
+      (rp.length ? '<div class="rfl">' + rp.slice().reverse().slice(0, 12).map(function (r) { var d = new Date(r.ini); return '<div><span>' + DSEM[d.getDay()] + ' ' + ddmm(d) + '</span><span>' + hm(r.ini) + ' a ' + hm(r.fin) + '</span><b>' + r.cs.length + ' casos</b></div>'; }).join('') + (rp.length > 12 ? '<small>y ' + (rp.length - 12) + ' más</small>' : '') + '</div>' : '') + '</div>';
     return h;
   }
   function grafPerfil(p, unDia) {
@@ -664,13 +675,25 @@ th.ord{cursor:pointer;user-select:none;white-space:nowrap}th.ord:hover{color:#1e
     });
     return s + '<path d="' + path + '" fill="none" stroke="#16a34a" stroke-width="3"/>' + (unDia ? '' : '<text x="' + x0 + '" y="' + (y1 + 46) + '" font-size="11" fill="#64748b">% de los días en que hubo más casos que cuadrillas a esa hora</text>') + '</svg>';
   }
-  function graf90(ds) {
+  function rafValidos(cs) {             // fuera los que quedaron abiertos sin resolver (cancelados que no se cerraron en el registro)
+    var lim = Date.now() - 7 * 864e5;
+    return cs.filter(function (c) { return c.res || (!c.ce && c.ab > lim); });
+  }
+  function rafagas(cs) {
+    var W = 5.5 * 36e5, v = rafValidos(cs).slice().sort(function (x, y) { return x.ab - y.ab; }), ep = [], j = 0;
+    for (var i = 0; i < v.length; i++) {
+      while (j < v.length && v[j].ab < v[i].ab + W) j++;
+      if (j - i >= 5) { var l = ep[ep.length - 1]; if (l && i <= l.b) l.b = Math.max(l.b, j - 1); else ep.push({a: i, b: j - 1}); }
+    }
+    return ep.map(function (e) { var c = v.slice(e.a, e.b + 1); return {ini: c[0].ab, fin: c[c.length - 1].ab, cs: c}; });
+  }
+  function graf90(ds, etq) {
     var W = 1180, H = 210, x0 = 30, y1 = 170, cw = (W - x0) / ds.length, tp = Math.max(5, Math.max.apply(null, ds.map(function (d) { return d.ing; })));
     var Y = function (v) { return (y1 - 20) * v / tp; }, s = '<svg viewBox="0 0 ' + W + ' ' + H + '">', paso = tp > 12 ? 4 : 2;
     for (var v = 0; v <= tp; v += paso) { var y = y1 - Y(v); s += '<line x1="' + x0 + '" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="#eef0f3"/><text x="' + (x0 - 5) + '" y="' + (y + 4) + '" font-size="10" fill="#94a3b8" text-anchor="end">' + v + '</text>'; }
     ds.forEach(function (d, i) {
       var cx = x0 + cw * i + cw / 2, bw = cw * .7, hl = Y(d.ing - d.tope), ht = Y(d.tope);
-      var tip = '<title>' + DSEM[d.d.getDay()] + ' ' + ddmm(d.d) + ': ' + d.ing + (d.ing === 1 ? ' caso' : ' casos') + ' · ' + d.tope + ' sin cuadrilla libre · ' + d.ex + ' h con más casos que cuadrillas</title>';
+      var tip = '<title>' + DSEM[d.d.getDay()] + ' ' + ddmm(d.d) + ': ' + d.ing + (d.ing === 1 ? ' caso' : ' casos') + ' · ' + d.tope + ' ' + (etq || 'sin cuadrilla libre') + (d.ex != null ? ' · ' + d.ex + ' h con más casos que cuadrillas' : '') + '</title>';
       if (hl) s += '<rect x="' + (cx - bw / 2) + '" y="' + (y1 - hl) + '" width="' + bw + '" height="' + hl + '" fill="#93c5fd"' + (ht ? '' : ' rx="1.5"') + '>' + tip + '</rect>';
       if (ht) s += '<rect x="' + (cx - bw / 2) + '" y="' + (y1 - hl - ht) + '" width="' + bw + '" height="' + ht + '" fill="#f87171" rx="1.5">' + tip + '</rect>';
       if (!d.ing) s += '<rect x="' + (cx - bw / 2) + '" y="20" width="' + bw + '" height="' + (y1 - 20) + '" fill="transparent">' + tip + '</rect>';
