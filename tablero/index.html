@@ -614,7 +614,7 @@ th.ord{cursor:pointer;user-select:none;white-space:nowrap}th.ord:hover{color:#1e
              : 'Por hora, ' + nomPer + '. La barra es el promedio de casos y el punto, el máximo; la línea verde, las cuadrillas trabajando. Abajo, en qué % de esos días hubo más casos que cuadrillas a esa hora.') + '</p>' +
       (unDia ? '' : '<div class="mini"><button data-sd="lab"' + (fin ? '' : ' class="on"') + '>Lunes a viernes</button><button data-sd="fin"' + (fin ? ' class="on"' : '') + '>Sábado y domingo</button></div>') +
       '<div class="ley"><b style="background:#93c5fd"></b>casos' + (unDia ? '' : ' (promedio)') + ' &nbsp; <b style="background:#f87171"></b>más casos que cuadrillas &nbsp; ' + (unDia ? '' : '<b style="background:#475569;border-radius:50%"></b>máximo &nbsp; ') + '<b style="background:#16a34a"></b>cuadrillas</div>' + (xs90.length ? grafPerfil(perfil, unDia) : '<div class="vacio">No hay ' + (fin ? 'sábados ni domingos' : 'días de semana') + ' en este período.</div>') + '</div>';
-    h += grillaIngresos(an, cs, a, b, unDia);
+    h += grillaIngresos(an, cs, a, b, unDia) + '<!--RAF-->';
     // mes a mes
     var meses = [], m0 = new Date(T_DESDE.getTime());
     for (var mm = new Date(hoy().getFullYear(), hoy().getMonth(), 1); mm >= m0; mm = new Date(mm.getFullYear(), mm.getMonth() - 1, 1)) meses.push(mm);
@@ -654,11 +654,11 @@ th.ord{cursor:pointer;user-select:none;white-space:nowrap}th.ord:hover{color:#1e
       return {d: x.d, ing: cd.length, tope: cd.filter(function (c) { return enR[c.wo + '|' + c.ab]; }).length}; });
     var rp = rf.filter(function (r) { return r.ini >= a && r.ini < b; }), ip = rafValidos(cs).length, cp = rp.reduce(function (m, r) { return m + r.cs.length; }, 0);
     var hm = function (t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
-    h += '<div class="c full"><h3>Ráfagas de casos</h3><p>Cuándo entraron <b>5 casos o más dentro de 5:30 h</b> (en cualquier tramo de 5:30 h, empiece a la hora que empiece). En rojo, los casos que entraron en una ráfaga.</p>' +
+    var hraf = '<div class="c full"><h3>Ráfagas de casos</h3><p>Cuándo entraron <b>5 casos o más dentro de 5:30 h</b> (en cualquier tramo de 5:30 h, empiece a la hora que empiece). En rojo, los casos que entraron en una ráfaga.</p>' +
       '<div class="ley"><b style="background:#93c5fd"></b>entraron fuera de una ráfaga &nbsp; <b style="background:#f87171"></b>entraron en una ráfaga</div>' + graf90(dr, 'en ráfaga') +
       '<p style="margin-top:12px"><b>En el período:</b> ' + (rp.length ? rp.length + (rp.length === 1 ? ' ráfaga' : ' ráfagas') + ' · ' + cp + ' de ' + ip + ' casos entraron en una ráfaga (' + (ip ? Math.round(100 * cp / ip) : 0) + '%) · la más grande, ' + Math.max.apply(null, rp.map(function (r) { return r.cs.length; })) + ' casos' : 'ninguna ráfaga.') + '</p>' +
       (rp.length ? '<div class="rfl">' + rp.slice().reverse().slice(0, 12).map(function (r) { var d = new Date(r.ini); return '<div><span>' + DSEM[d.getDay()] + ' ' + ddmm(d) + '</span><span>' + hm(r.ini) + ' a ' + hm(r.fin) + '</span><b>' + r.cs.length + ' casos</b></div>'; }).join('') + (rp.length > 12 ? '<small>y ' + (rp.length - 12) + ' más</small>' : '') + '</div>' : '') + '</div>';
-    return h;
+    return h.replace('<!--RAF-->', hraf);
   }
   function grafPerfil(p, unDia) {
     var W = 1180, H = 250, x0 = 40, y1 = 200, cw = (W - x0) / 24, top = Math.max(4, Math.max.apply(null, p.map(function (x) { return Math.max(x.max, x.cuad); })));
