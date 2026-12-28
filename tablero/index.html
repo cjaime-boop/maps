@@ -650,11 +650,12 @@ th.ord{cursor:pointer;user-select:none;white-space:nowrap}th.ord:hover{color:#1e
     // ráfagas: 5 casos o más que entran dentro de cualquier lapso de 5:30 h
     var rf = rafagas(an.cs), enR = {}, ahoraR = Date.now();
     rf.forEach(function (r) { r.cs.forEach(function (c) { enR[c.wo + '|' + c.ab] = 1; }); });
-    var dr = dias.map(function (x) { var x0 = x.d.getTime(), x1 = mas(x.d, 1).getTime(), cd = rafValidos(an.cs).filter(function (c) { return c.ab >= x0 && c.ab < x1; });
+    var diasP = []; for (var dp = new Date(p.desde); dp <= p.hasta && dp <= hoy(); dp = mas(dp, 1)) diasP.push({d: dp});   // los días del período elegido
+    var dr = diasP.map(function (x) { var x0 = x.d.getTime(), x1 = mas(x.d, 1).getTime(), cd = rafValidos(an.cs).filter(function (c) { return c.ab >= x0 && c.ab < x1; });
       return {d: x.d, ing: cd.length, tope: cd.filter(function (c) { return enR[c.wo + '|' + c.ab]; }).length}; });
     var rp = rf.filter(function (r) { return r.ini >= a && r.ini < b; }), ip = rafValidos(cs).length, cp = rp.reduce(function (m, r) { return m + r.cs.length; }, 0);
     var hm = function (t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
-    var hraf = '<div class="c full"><h3>Ráfagas de casos</h3><p>Cuándo entraron <b>5 casos o más dentro de 5:30 h</b> (en cualquier tramo de 5:30 h, empiece a la hora que empiece). En rojo, los casos que entraron en una ráfaga.</p>' +
+    var hraf = '<div class="c full"><h3>Ráfagas de casos</h3><p>Cuándo entraron <b>5 casos o más dentro de 5:30 h</b> (en cualquier tramo de 5:30 h, empiece a la hora que empiece). En rojo, los casos que entraron en una ráfaga (si la ráfaga pasa la medianoche, se ve en los dos días).</p>' +
       '<div class="ley"><b style="background:#93c5fd"></b>entraron fuera de una ráfaga &nbsp; <b style="background:#f87171"></b>entraron en una ráfaga</div>' + graf90(dr, 'en ráfaga') +
       '<p style="margin-top:12px"><b>En el período:</b> ' + (rp.length ? rp.length + (rp.length === 1 ? ' ráfaga' : ' ráfagas') + ' · ' + cp + ' de ' + ip + ' casos entraron en una ráfaga (' + (ip ? Math.round(100 * cp / ip) : 0) + '%) · la más grande, ' + Math.max.apply(null, rp.map(function (r) { return r.cs.length; })) + ' casos' : 'ninguna ráfaga.') + '</p>' +
       (rp.length ? '<div class="rfl">' + rp.slice().reverse().slice(0, 12).map(function (r) { var d = new Date(r.ini); return '<div><span>' + DSEM[d.getDay()] + ' ' + ddmm(d) + '</span><span>' + hm(r.ini) + ' a ' + hm(r.fin) + '</span><b>' + r.cs.length + ' casos</b></div>'; }).join('') + (rp.length > 12 ? '<small>y ' + (rp.length - 12) + ' más</small>' : '') + '</div>' : '') + '</div>';
@@ -717,7 +718,7 @@ th.ord{cursor:pointer;user-select:none;white-space:nowrap}th.ord:hover{color:#1e
       if (hl) s += '<rect x="' + (cx - bw / 2) + '" y="' + (y1 - hl) + '" width="' + bw + '" height="' + hl + '" fill="#93c5fd"' + (ht ? '' : ' rx="1.5"') + '>' + tip + '</rect>';
       if (ht) s += '<rect x="' + (cx - bw / 2) + '" y="' + (y1 - hl - ht) + '" width="' + bw + '" height="' + ht + '" fill="#f87171" rx="1.5">' + tip + '</rect>';
       if (!d.ing) s += '<rect x="' + (cx - bw / 2) + '" y="20" width="' + bw + '" height="' + (y1 - 20) + '" fill="transparent">' + tip + '</rect>';
-      if (i % 7 === 0) s += '<text x="' + cx + '" y="' + (y1 + 15) + '" font-size="10" fill="#64748b" text-anchor="middle">' + ddmm(d.d) + '</text>';
+      if (i % (ds.length > 100 ? 30 : ds.length > 40 ? 7 : ds.length > 10 ? 3 : 1) === 0) s += '<text x="' + cx + '" y="' + (y1 + 15) + '" font-size="10" fill="#64748b" text-anchor="middle">' + ddmm(d.d) + '</text>';
     });
     return s + '</svg>';
   }
