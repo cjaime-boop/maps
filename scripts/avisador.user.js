@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Mobisond · Avisador
 // @namespace    mobisond
-// @version      3.85
+// @version      3.86
 // @description  Avisa los casos nuevos (celular, campana y grupo de Telegram), los Lineales sin notas hace 25 min, los SLA y los aceptados; comandos del bot (/status, /bandeja, /autoasignar…); dispenser de la semana, racha sin vencidos y mensajes en casos pausados.
 // @match        https://*.service-now.com/*
 // @grant        GM_xmlhttpRequest
@@ -1342,6 +1342,8 @@
         if (autoD || cierreD) { finD = new Date(iniD.getTime()); iniD = new Date(finD.getTime()); iniD.setDate(iniD.getDate() - 7); }
         pruebaD = cierreD;
       }
+      // por única vez: el primer tramo de 2027 arranca el 01/01 a las 00:00 (2026 se cerró el 31/12 a las 19); después vuelve a 19 → 19
+      if (iniD.getTime() === new Date(2027, 0, 1, 19, 0, 0, 0).getTime()) iniD.setHours(0, 0, 0, 0);
       var semD = finD.getFullYear() + '-' + ('0' + (finD.getMonth() + 1)).slice(-2) + '-' + ('0' + finD.getDate()).slice(-2);
       // devuelve los apodos y, en el automático, el ganador de la semana anterior (para el "bicampeón")
       sbRpc('bot_dispenser', {p_semana: autoD ? semD : null, p_ganador: null}).then(function (antes) {
@@ -2820,8 +2822,9 @@
           var semK = iso(desde), previas = (hist || []).filter(function (h) { return h.semana < semK; });
           if (hist) {
             // 🎉 hitos: del año (cada 100, se reinicia cada año) e histórico (cada 500, desde abril de 2026)
-            var anioH = hasta.getFullYear();
-            var finSemH = function (k) { var d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() + 7); return d; };
+            // cada semana cuenta para el año en que EMPIEZA (la del 25/12 al 01/01 es de 2026)
+            var anioH = desde.getFullYear();
+            var finSemH = function (k) { return new Date(k + 'T12:00:00'); };
             rank.forEach(function (q) {
               var antesA = 0, antesT = 0;
               previas.forEach(function (h) { if (h.quien !== q) return; antesT += h.casos; if (finSemH(h.semana).getFullYear() === anioH) antesA += h.casos; });
@@ -2846,18 +2849,18 @@
           premios.sort(function (x, y) { return lugar(x) - lugar(y); });
           if (premios.length) out.push('', '🏅 <b>PREMIOS DE LA SEMANA</b>'); out.push.apply(out, premios);
           if (hist) {
-            // 📅 tabla del mes: semanas que terminan en el mismo mes que esta
-            var finSem = function (k) { var d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() + 7); return d; };
-            var mesK = hasta.getFullYear() * 12 + hasta.getMonth(), tabla = {};
+            // 📅 tabla del mes: semanas que EMPIEZAN en el mismo mes que esta
+            var finSem = function (k) { return new Date(k + 'T12:00:00'); };
+            var mesK = desde.getFullYear() * 12 + desde.getMonth(), tabla = {};
             previas.forEach(function (h) { var f = finSem(h.semana); if (f.getFullYear() * 12 + f.getMonth() === mesK) tabla[h.quien] = (tabla[h.quien] || 0) + h.casos; });
             rank.forEach(function (q) { tabla[q] = (tabla[q] || 0) + cuenta[q]; });
             var tq = Object.keys(tabla).sort(function (a, b) { return tabla[b] - tabla[a]; });
-            var mesN = MESES_D[hasta.getMonth()];
+            var mesN = MESES_D[desde.getMonth()];
             out.push('', '📅 <b>TABLA DE ' + mesN.toUpperCase() + '</b>', tq.slice(0, 6).map(function (q) { return nom(q) + ' ' + tabla[q]; }).join(' · '));
-            var prox = new Date(hasta.getTime()); prox.setDate(prox.getDate() + 7);
-            if (prox.getMonth() !== hasta.getMonth()) out.push('🏁 ¡Campeón de ' + mesN + ': <b>' + nom(tq[0]) + '</b>!');
-            // 🏛️ casos del año (cada semana cuenta para el año en que termina; en 2027 arranca de cero)
-            var delAnio = {}, anio = hasta.getFullYear(), totAnio = 0;
+            var prox = new Date(desde.getTime()); prox.setDate(prox.getDate() + 7);   // la semana que viene empieza en otro mes
+            if (prox.getMonth() !== desde.getMonth()) out.push('🏁 ¡Campeón de ' + mesN + ': <b>' + nom(tq[0]) + '</b>!');
+            // 🏛️ casos del año (cada semana cuenta para el año en que empieza; 2027 arranca con la del 01/01)
+            var delAnio = {}, anio = desde.getFullYear(), totAnio = 0;
             previas.forEach(function (h) { if (finSem(h.semana).getFullYear() === anio) delAnio[h.quien] = (delAnio[h.quien] || 0) + h.casos; });
             rank.forEach(function (q) { delAnio[q] = (delAnio[q] || 0) + cuenta[q]; });
             var aq = Object.keys(delAnio).sort(function (a, b) { return delAnio[b] - delAnio[a]; });
